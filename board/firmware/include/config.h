@@ -1,0 +1,61 @@
+#pragma once
+
+#include <Arduino.h>
+
+// ============================================================================
+// RingMouse v6 (Battery-Less USB-C Powered / Dorsal XIAO / BLE HID Only)
+// Hardware Pinout (Seeed Studio XIAO nRF52840 Plus)
+// Must stay synchronized with board/circuit/README.md
+// ============================================================================
+
+// Switch Science Mini Analog Joystick (Adafruit ADA-2765: Dual 10k Potentiometer, 3.3V)
+// NOTE: External SAADC pins on XIAO nRF52840 Plus are A0..A5 (D0..D5) only.
+//       I2C (D4/D5) is kept free for future expansion.
+constexpr uint8_t PIN_JOY_X      = A2;   // D2 (P0.28 / AIN4) -> X-axis analog wiper
+constexpr uint8_t PIN_JOY_Y      = A3;   // D3 (P0.29 / AIN5) -> Y-axis analog wiper
+constexpr uint8_t PIN_JOY_PWR_EN = D10;  // P1.15 -> Drives 10k pots (~0.66mA) at 3.3V
+
+// Tactile Click Switches (SKRPABE010, MCU internal INPUT_PULLUP -> Active LOW)
+// Placed side-by-side at distal +X (Upper = Left Click, Lower = Right Click)
+// Simultaneous Left+Right chord:
+//   - Release < 2.5s : Toggle Cursor <-> Scroll mode
+//   - Release >= 2.5s: Clear BLE bonds & enter Pairing mode (solid Blue)
+constexpr uint8_t PIN_BTN_LEFT   = D7;   // P1.12 -> Left Click
+constexpr uint8_t PIN_BTN_RIGHT  = D8;   // P1.13 -> Right Click
+
+// ============================================================================
+// BLE Device Metadata
+// ============================================================================
+constexpr const char* BLE_DEVICE_NAME   = "RingMouse";
+constexpr const char* BLE_MANUFACTURER  = "RingMouse DIY";
+constexpr const char* BLE_MODEL_NAME    = "RingMouse v6";
+#ifndef RINGMOUSE_FW_VERSION
+#define RINGMOUSE_FW_VERSION "0.4.0"
+#endif
+
+// ============================================================================
+// Analog Joystick Orientation & Response Tuning (ADA-2765)
+// Adjust JOY_ROTATION_DEG (arbitrary angle in degrees) & inversion to match
+// natural thumb direction on right middle finger.
+// ============================================================================
+constexpr float JOY_ROTATION_DEG   = 0.0f;
+constexpr bool  JOY_INVERT_X       = false;
+constexpr bool  JOY_INVERT_Y       = false;
+
+constexpr float JOY_ADC_HALF_RANGE = 1850.0f;  // 12-bit SAADC half-span (0..4095)
+constexpr float JOY_DEADZONE       = 0.12f;    // Circular deadzone radius (suppresses ADC noise & drift)
+constexpr float JOY_EXPO_GAMMA     = 2.0f;     // Response curve exponent (fine center, fast rim)
+constexpr float JOY_EMA_ALPHA      = 0.45f;    // Low-pass smoothing factor (0..1; higher = snappier)
+constexpr int   JOY_OVERSAMPLE_N   = 4;        // Samples averaged per axis per poll
+
+// ============================================================================
+// Input Debounce, Chord Gesture, Cursor & Proportional Scroll Behavior
+// ============================================================================
+constexpr uint32_t DEBOUNCE_MS        = 15;
+constexpr uint32_t CHORD_DEFER_MS     = 40;    // Brief window to prevent stray click on L+R chord
+constexpr uint32_t REPORT_INTERVAL_MS = 12;    // ~83 Hz HID report rate
+constexpr uint32_t LONG_PRESS_PAIR_MS = 2500;  // Hold Left+Right >= 2.5s -> clear bonds & re-pair
+
+// Analog cursor & scroll speeds (per REPORT_INTERVAL_MS tick at full stick deflection)
+constexpr float    CURSOR_SPEED_MAX   = 16.0f; // Max pixels per 12ms tick at full throw
+constexpr float    SCROLL_RATE_MAX    = 0.28f; // Max scroll ticks per 12ms (~23 ticks/sec at full throw)
