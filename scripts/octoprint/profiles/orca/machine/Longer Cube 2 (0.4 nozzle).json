@@ -1,0 +1,67 @@
+{
+  "type": "machine",
+  "name": "Longer Cube 2 (0.4 nozzle)",
+  "from": "system",
+  "version": "2.5.3.0",
+  "instantiation": "true",
+  "printer_model": "Longer Cube 2",
+  "printer_variant": "0.4",
+  "nozzle_diameter": [
+    "0.4"
+  ],
+  "printable_area": [
+    "0x0",
+    "120x0",
+    "120x140",
+    "0x140"
+  ],
+  "printable_height": "105",
+  "gcode_flavor": "marlin",
+  "default_print_profile": "0.20mm Standard @Longer Cube 2",
+  "default_filament_profile": [
+    "Generic PLA @Longer Cube 2"
+  ],
+  "machine_start_gcode": "G28 ; 全軸ホーミング\nG1 Z5.0 F3000 ; ノズルを少し退避\nG1 X2.0 Y10.0 F3000 ; パージ開始位置へ移動 (ベッド左手前)\nM109 S[nozzle_temperature_initial_layer] ; ノズル温度が安定するまで待機\nG92 E0 ; エクストルーダーをリセット\nG1 Z0.28 F1000 ; 初層高さまで下降\nG1 X2.0 Y100.0 E10.0 F1500 ; 往路パージライン\nG1 X2.4 Y100.0 F3000 ; 少し右にずらす\nG1 X2.4 Y10.0 E10.0 F1500 ; 復路パージライン\nG92 E0 ; エクストルーダーをリセット\nG1 E-0.5 F1800 ; 糸引き防止リトラクト\nG1 Z2.0 F3000 ; ノズルを持ち上げ",
+  "machine_end_gcode": "M104 S0 ; ホットエンド加熱停止\nM140 S0 ; (念のため)ベッド加熱停止\nM106 S0 ; 冷却ファン停止\nG91 ; 相対座標に切り替え\nG1 E-2 F2700 ; ノズル引き戻し(糸引き防止)\nG1 Z+5 F1800 ; 造形物表面からノズルをまず少し退避\nG90 ; 絶対座標に戻す\nG1 X0 Y135 F3000 ; ノズルを左端へ退避し、ベッド(ビルドプレート)を手前へ大きく送り出す\n{if max_layer_z < 60}\nG1 Z60 F1200 ; 背の低い造形物でもプレートを取り出しやすいようヘッドを十分な高さ(Z=60)まで上昇\n{else}\nG1 Z{min(105, max_layer_z + 15)} F1200 ; 背の高い造形物の場合はさらに+15mm上昇(上限105mm)\n{endif}\nM84 ; 全モーターの脱力",
+  "before_layer_change_gcode": ";BEFORE_LAYER_CHANGE\n;[layer_z]\nG92 E0\n",
+  "layer_change_gcode": ";AFTER_LAYER_CHANGE\n;[layer_z]",
+  "machine_max_acceleration_x": [
+    "500"
+  ],
+  "machine_max_acceleration_y": [
+    "500"
+  ],
+  "machine_max_acceleration_z": [
+    "100"
+  ],
+  "machine_max_acceleration_e": [
+    "1000"
+  ],
+  "machine_max_speed_x": [
+    "60"
+  ],
+  "machine_max_speed_y": [
+    "60"
+  ],
+  "machine_max_speed_z": [
+    "10"
+  ],
+  "machine_max_speed_e": [
+    "50"
+  ],
+  "retraction_length": [
+    "2"
+  ],
+  "retraction_speed": [
+    "40"
+  ],
+  "deretraction_speed": [
+    "40"
+  ],
+  "z_hop": [
+    "0"
+  ],
+  "wipe": [
+    "0"
+  ]
+}
