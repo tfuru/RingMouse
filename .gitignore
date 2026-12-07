@@ -1,0 +1,41 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Environment / Secrets
+.env
+.env.*
+*.key
+
+# PlatformIO / Firmware build artifacts
+board/firmware/.pio/
+board/firmware/.vscode/
+board/firmware/build/
+*.bin
+*.hex
+*.elf
+*.uf2
+
+# Python (CAD generation / automation scripts)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# OpenSCAD / CAD / Slicer temporary & generated print files
+*.scad~
+*.backup
+*.tmp
+shell/gcode/
+*.gcode
+
+# EasyEDA / Circuit temporary files
+board/circuit/*.bak
+board/circuit/tmp/
