@@ -1,9 +1,10 @@
-// Auto-generated RingMouse v7 Full Assembly Viewer (Single-Pod Stacked XIAO / 2-Part Dual-Ventilated C-Ring)
-//   explode  = 0 (assembled) | 1 (exploded 2-part + stacked electronics view)
-//   cutaway  = 0 | 1 (YZ center) | 2 (XZ center) | 3 (Thumb Pod Longitudinal Stack Plane)
-//            | 4 (YZ Proximal XIAO+USB-C+ADA-2765 Stack X=-8.0mm)
-//            | 5 (YZ BLE Antenna Divider Plane X=+7.3mm)
-//            | 6 (YZ Distal Ring Vent + Tact Plane X=+10.9mm)
+// Auto-generated RingMouse v8.0 Full Assembly Viewer (Zero-Flex Bayonet Slide-Lock + XY Detent Rear Gate)
+//   explode  = 0 (assembled) | 1 (exploded 3-part + stacked electronics view)
+//   cutaway  = 0 | 1 (YZ center) | 2 (XZ center) | 3 (Thumb Pod Longitudinal Stack + Interlock Plane)
+//            | 4 (YZ Proximal XY-Detent Rear Gate Plane X=-15.05mm)
+//            | 5 (YZ Distal Rigid Bayonet Lug & Internal L-Groove Plane X=+8.20mm)
+//            | 6 (YZ Distal Tact Living-Hinge + Ring Vent Plane X=+11.65mm)
+//            | 7 (YZ Proximal Rigid Bayonet Lug Plane X=-12.70mm)
 IS_LIBRARY = true;
 include <params.scad>
 use <hardware_mock.scad>
@@ -14,12 +15,15 @@ explode  = 0;
 cutaway  = 0;
 
 col_base = [0.22, 0.24, 0.27];
+col_gate = [0.26, 0.44, 0.56];
 col_lid  = [0.34, 0.37, 0.42];
 
 module ringmouse_unit(ex=0) {
-    off_xiao  = ex ? -14 : 0;   // Slide XIAO out -X to visualize rear slide-in assembly!
-    off_joy   = ex ?  10 : 0;   // Lift ADA-2765 + Tact outward along +Z_local
-    off_thumb = ex ?  24 : 0;   // Lift thumb_cover + integral U-gate outward along +Z_local
+    off_xiao  = ex ? -16 : 0;   // Slide XIAO out -X
+    off_joy   = ex ?   9 : 0;   // Lift ADA-2765 + Tact outward along +Z_local
+    off_gate  = ex ?  22 : 0;   // Lift XY-printed detent rear_gate straight out of vertical grooves
+    off_thumb = ex ?  28 : 0;   // Lift rigid bayonet thumb_cover outward (shifted -2mm to show drop-and-slide!)
+    off_lid_x = ex ?  -2 : 0;
 
     translate([off_xiao, 0, 0]) mock_xiao();
     thumb_frame() translate([0, 0, off_joy]) rotate([-thumb_angle_deg, 0, 0]) {
@@ -29,9 +33,14 @@ module ringmouse_unit(ex=0) {
 
     color(col_base) base_c_ring();
 
+    color(col_gate)
+        rotate([thumb_angle_deg, 0, 0])
+            translate([0, 0, off_gate])
+                rear_gate_local(true);
+
     color(col_lid)
         rotate([thumb_angle_deg, 0, 0])
-            translate([0, 0, off_thumb])
+            translate([off_lid_x, 0, off_thumb])
                 thumb_cover_local();
 }
 
@@ -58,17 +67,22 @@ if (cutaway == 1) {
 } else if (cutaway == 4) {
     difference() {
         render_scene();
-        translate([-8.0 + 30, 0, 0]) cube([60, 90, 90], center=true);
+        translate([-15.25 + 30, 0, 0]) cube([60, 90, 90], center=true);
     }
 } else if (cutaway == 5) {
     difference() {
         render_scene();
-        translate([7.3 + 30, 0, 0]) cube([60, 90, 90], center=true);
+        translate([8.20 + 30, 0, 0]) cube([60, 90, 90], center=true);
     }
 } else if (cutaway == 6) {
     difference() {
         render_scene();
         translate([tact_x_pos + 30, 0, 0]) cube([60, 90, 90], center=true);
+    }
+} else if (cutaway == 7) {
+    difference() {
+        render_scene();
+        translate([-12.90 + 30, 0, 0]) cube([60, 90, 90], center=true);
     }
 } else {
     render_scene();

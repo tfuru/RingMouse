@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-RingMouse Shell v7 (Single-Pod Stacked XIAO-Under-Input / 2-Part Dual-Ventilated C-Ring) Build,
-7-Point Static, Dynamic XIAO Slide & 360-deg Joystick Sweep Verification,
-10-View Rendering & Modular/Single-Plate 2-Part STL Export.
+RingMouse Shell v8.0 (Single-Pod Stacked XIAO / Zero-Flex 4-Point Rigid Bayonet Slide-Lock + XY Detent Rear Gate)
+Build, 12-Point Static & Multi-Dynamic Slide/Drop-In/Interlock Verification,
+11-View Rendering & Modular/Single-Plate 3-Part STL Export.
 """
 
 import os
@@ -28,16 +28,21 @@ def check_interferences() -> bool:
     checks = [
         (1, "base_c_ring       ∩ hardware_mock_all (XIAO + ADA-2765 + Tact x2)"),
         (2, "thumb_cover       ∩ hardware_mock_all (+ 360deg ADA-2765 slide sweep)"),
-        (3, "base_c_ring       ∩ thumb_cover (incl. proximal inverted-U locking gate)"),
-        (4, "mock_xiao         ∩ (mock_mini_joystick ∪ mock_tact_switches)"),
-        (5, "DYNAMIC SWEEP: mock_xiao (-X slide-in/out) ∩ base_c_ring"),
-        (6, "print_plate_c_ring stacked 2-part kit pairwise (layer0 ∩ layer1)"),
-        (7, "ring_vent_cutouts ∩ electronics_keepout (8 dual-side vents wall safety)"),
+        (3, "rear_gate         ∩ (hardware_mock_all ∪ thumb_cover) (+ 360deg sweep & blocker)"),
+        (4, "base_c_ring       ∩ (thumb_cover ∪ rear_gate) (4x bayonet lugs & XY detents)"),
+        (5, "mock_xiao         ∩ (mock_mini_joystick ∪ mock_tact_switches)"),
+        (6, "DYNAMIC SWEEP: mock_xiao (-X slide-in/out) ∩ base_c_ring"),
+        (7, "DYNAMIC SWEEP: rear_gate (+Z_local groove slide) ∩ (base_c_ring ∪ hardware)"),
+        (8, "print_plate_c_ring stacked 3-part kit pairwise (L0/L1/L2)"),
+        (9, "ring_vent_cutouts ∩ electronics_keepout (8 dual-side vents wall safety)"),
+        (10, "DYNAMIC DROP-IN: thumb_cover at dx=-2.0mm (dz=0..12mm) ∩ (base ∪ hardware)"),
+        (11, "DYNAMIC SLIDE-LOCK: thumb_cover (dx=-2.0..0.0mm) ∩ (base ∪ hardware)"),
+        (12, "DYNAMIC FINAL LOCK: rear_gate drop (dz=0..12mm) w/ locked thumb_cover"),
     ]
     scad_file = os.path.join(SCAD_DIR, "interference_check.scad")
     all_pass = True
 
-    print("\n=== Automated Interference Verification (7 Checks, intersection() == 0) ===")
+    print("\n=== Automated Interference Verification (12 Checks, intersection() == 0) ===")
     with tempfile.TemporaryDirectory() as tmpdir:
         for cid, label in checks:
             out_stl = os.path.join(tmpdir, f"check_{cid}.stl")
@@ -57,7 +62,7 @@ def check_interferences() -> bool:
 
 def render_views():
     os.makedirs(RENDER_DIR, exist_ok=True)
-    # Remove obsolete v4/v5/v6 renders so renders/ stays clean
+    # Remove obsolete renders so renders/ stays clean
     for obsolete in [
         "cutaway_wire_hole_bat.png",
         "comparison_2way_usb_vs_wireless.png",
@@ -75,6 +80,9 @@ def render_views():
         "cutaway_wire_hole_dist.png",
         "cutaway_thumb_plane.png",
         "cutaway_ring_vents.png",
+        "cutaway_ble_antenna.png",
+        "cutaway_snap_claws.png",
+        "cutaway_stack_usbc.png",
     ]:
         p = os.path.join(RENDER_DIR, obsolete)
         if os.path.exists(p):
@@ -84,31 +92,33 @@ def render_views():
     plate_scad = os.path.join(SCAD_DIR, "print_plate.scad")
 
     views = [
-        # Exterior views: Thumb Pod (110 deg dorsal tilt + USB-C rear + tie loop) & Dual-Side Ventilated Ring
+        # Exterior views: Uniform sleek 23.8mm pod + XY detent rear_gate + living-hinge Tact + dual-side vents
         ("assembly_c_ring.png", asm_scad, ["explode=0", "cutaway=0"],
-         "-88,-84,-42,0,-6,-3", "1200,900"),
+         "-94,-90,-44,-1,-6,-3", "1200,900"),
         ("assembly_ring_vents.png", asm_scad, ["explode=0", "cutaway=0"],
-         "72,92,48,0,0,0", "1200,900"),
-        # Exploded view: XIAO slid out -X, ADA-2765/Tact lifted, thumb_cover + inverted-U locking gate lifted!
+         "74,94,48,0,0,0", "1200,900"),
+        # Exploded view: XIAO slid out -X, ADA-2765/Tact lifted, XY detent rear_gate lifted, bayonet thumb_cover lifted!
         ("exploded_c_ring.png", asm_scad, ["explode=1", "cutaway=0"],
-         "-128,-128,-62,-2,-12,-4", "1200,900"),
-        # Cutaways: Center YZ, Center XZ (dual-side vents + distal flush), Longitudinal Stack Plane
+         "-142,-140,-66,-2,-13,-4", "1200,900"),
+        # Cutaways: Center YZ, Center XZ, Longitudinal Stack + Rear Gate Blocker Plane
         ("cutaway_x_yz_plane.png", asm_scad, ["explode=0", "cutaway=1"],
-         "102,4,-4,0,-6,-3", "1200,900"),
+         "104,4,-4,0,-6,-3", "1200,900"),
         ("cutaway_y_xz_plane.png", asm_scad, ["explode=0", "cutaway=2"],
-         "0,-104,-2,0,0,0", "1200,900"),
+         "0,-108,-2,-1,0,0", "1200,900"),
         ("cutaway_stack_longitudinal.png", asm_scad, ["explode=0", "cutaway=3"],
-         "0,-36,-102,0,-16,-5", "1200,900"),
-        # Detailed YZ Cutaways across the 3 key axial zones: USB-C Stack, BLE Antenna Divider, Distal Tact + Vents
-        ("cutaway_stack_usbc.png", asm_scad, ["explode=0", "cutaway=4"],
-         "96,4,-4,-8.0,-6,-3", "1200,900"),
-        ("cutaway_ble_antenna.png", asm_scad, ["explode=0", "cutaway=5"],
-         "96,4,-4,7.3,-6,-3", "1200,900"),
+         "-1,-38,-108,-1,-16,-5", "1200,900"),
+        # Detailed YZ Cutaways: XY Detent Rear Gate, Proximal Bayonet Lugs, Distal Bayonet Lugs, Distal Tact + Vents
+        ("cutaway_rear_gate_detent.png", asm_scad, ["explode=0", "cutaway=4"],
+         "98,4,-4,-15.05,-6,-3", "1200,900"),
+        ("cutaway_bayonet_prox.png", asm_scad, ["explode=0", "cutaway=7"],
+         "98,4,-4,-12.70,-6,-3", "1200,900"),
+        ("cutaway_bayonet_dist.png", asm_scad, ["explode=0", "cutaway=5"],
+         "98,4,-4,8.20,-6,-3", "1200,900"),
         ("cutaway_tact_vents.png", asm_scad, ["explode=0", "cutaway=6"],
-         "96,4,-4,10.9,-6,-3", "1200,900"),
-        # Single-Plate 2-Part Flat-Base Runner Print Kit
+         "98,4,-4,11.65,-6,-3", "1200,900"),
+        # Single-Plate 3-Part Flat-Base Runner Print Kit (L0 base + L1 flat bayonet thumb_cover + L2 flat XY rear_gate!)
         ("print_plate_c_ring.png", plate_scad, [],
-         "118,96,86,-2,-6,22", "1100,950"),
+         "126,104,92,-2,-6,25", "1100,950"),
     ]
 
     print(f"\n=== Rendering Verification Images ({len(views)} Views) ===")
@@ -128,7 +138,6 @@ def render_views():
 
 def export_stls():
     os.makedirs(STL_DIR, exist_ok=True)
-    # Clean obsolete v4/v5/v6 STL filenames (xiao_slide_lid is retired in v7 2-part design!)
     for obsolete in [
         "battery_slide_lid.stl",
         "palm_slide_lid.stl",
@@ -145,7 +154,7 @@ def export_stls():
         if os.path.exists(p):
             os.remove(p)
 
-    print("\n=== Exporting Ultra-Clean v7 FDM Printable STLs (2 Parts + 1 Single-Plate Kit) ===")
+    print("\n=== Exporting Ultra-Robust v8.0 FDM Printable STLs (3 Parts + 1 Single-Plate Kit) ===")
     exports = [
         ("base_c_ring.stl", os.path.join(SCAD_DIR, "mount_c_ring.scad"), []),
         ("print_plate_c_ring.stl", os.path.join(SCAD_DIR, "print_plate.scad"), []),
@@ -154,6 +163,7 @@ def export_stls():
     with tempfile.TemporaryDirectory() as tmpdir:
         part_wrappers = {
             "thumb_cover.stl": "thumb_cover_local();",
+            "rear_gate.stl": "rear_gate_flat();",
         }
         for stl_name, call in part_wrappers.items():
             wpath = os.path.join(tmpdir, stl_name.replace(".stl", ".scad"))
@@ -178,7 +188,7 @@ def export_stls():
 
 
 def main():
-    print("=== Step 1: Generating OpenSCAD v7 Single-Pod Stacked C-Ring sources from config.py ===")
+    print("=== Step 1: Generating OpenSCAD v8.0 Zero-Flex Bayonet Slide-Lock sources from config.py ===")
     generate_scad.write_all()
 
     ok = check_interferences()
@@ -188,7 +198,7 @@ def main():
         sys.exit(1)
 
     export_stls()
-    print("\n=== ALL v7 SINGLE-POD STACKED CHECKS, RENDERS, AND STL EXPORTS SUCCEEDED! ===")
+    print("\n=== ALL v8.0 12 CHECKS, 11 RENDERS, AND STL EXPORTS SUCCEEDED! ===")
 
 
 if __name__ == "__main__":

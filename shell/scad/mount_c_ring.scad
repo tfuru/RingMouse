@@ -1,9 +1,8 @@
-// Auto-generated Unified Dual-Ventilated C-Shaped Open Ring Base (v7 Single-Pod Stacked XIAO)
+// Auto-generated Unified Dual-Ventilated C-Shaped Open Ring Base (v8.0 Zero-Flex Bayonet Slide-Lock)
 include <params.scad>
 use <housing_core.scad>
 
 // 2D 45-deg self-supporting pointed hexagon / diamond (x = axial along finger, y = tangential width)
-// In upright print orientation (Z_print = 15 - x), both top (-x) and bottom (+x) peaks have exact 45-deg slope -> ZERO support!
 module vent_hex_2d(slot_len, slot_w) {
     hw  = slot_w / 2;
     hl  = slot_len / 2;
@@ -31,7 +30,6 @@ module ring_vent_slot(x_c, theta_deg, slot_len, slot_w) {
 module ring_vent_cutouts() {
     if (ring_vent_enable) {
         if (ring_vent_pattern == "stagger_5") {
-            // Alternative: Staggered 2-1-2 palmar lattice + 2 dorsal slots
             for (xc = [vent_x_start + 3.5, vent_x_end - 3.5]) {
                 for (th = [58.0, 104.0]) {
                     ring_vent_slot(xc, th, 7.0, 4.2);
@@ -58,7 +56,7 @@ module ring_vent_cutouts() {
 module base_c_ring() {
     difference() {
         union() {
-            // Distal (+X) flush at +15.0mm -> sits 100% flat on Z=0 print bed (zero 1.2mm mid-air ring overhang!)
+            // Distal (+X) flush at +15.80mm -> sits 100% flat on Z=0 print bed; C-ring length stays 30.40mm!
             translate([ring_x_center, 0, 0])
                 finger_cyl(r_in + c_ring_wall, ring_len);
             base_core_positive();
@@ -69,13 +67,13 @@ module base_c_ring() {
         ring_vent_cutouts();
 
         // Clean C-shaped open slip-on gap on ulnar (+Y) side
-        translate([0, r_in + c_ring_wall + 1.0, 0])
-            cube([body_len + 6, 10.0, c_ring_gap_z], center=true);
+        translate([body_x_center, r_in + c_ring_wall + 1.0, 0])
+            cube([body_len + 8, 10.0, c_ring_gap_z], center=true);
 
         for (sz = [-c_ring_gap_z/2, c_ring_gap_z/2]) {
-            translate([0, r_in + c_ring_wall/2, sz])
+            translate([body_x_center, r_in + c_ring_wall/2, sz])
                 rotate([45, 0, 0])
-                    cube([body_len + 4, 1.4, 1.4], center=true);
+                    cube([body_len + 6, 1.4, 1.4], center=true);
         }
     }
 }

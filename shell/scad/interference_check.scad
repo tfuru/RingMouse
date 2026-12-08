@@ -1,4 +1,4 @@
-// Auto-generated RingMouse v7 Automated Static + Dynamic Sweep & Keepout Checks (7 Checks)
+// Auto-generated RingMouse v8.0 Automated Static + Multi-Dynamic Slide-Lock Checks (12 Checks)
 IS_LIBRARY = true;
 include <params.scad>
 use <hardware_mock.scad>
@@ -9,17 +9,21 @@ use <print_plate.scad>
 // check_id:
 //   1: base_c_ring       ∩ hardware_mock_all (XIAO + ADA-2765 + Tact x2)
 //   2: thumb_cover       ∩ hardware_mock_all (+ 360-deg 8-direction ADA-2765 slide sweep!)
-//   3: base_c_ring       ∩ thumb_cover (includes integral proximal inverted-U locking gate!)
-//   4: mock_xiao         ∩ (mock_mini_joystick ∪ mock_tact_switches) (stacked electronics separation!)
-//   5: DYNAMIC SWEEP: mock_xiao (-X slide-in/out) ∩ base_c_ring
-//   6: print_plate_c_ring stacked 2-part kit pairwise (layer0 ∩ layer1)
-//   7: ring_vent_cutouts ∩ electronics_keepout (verifies 8 dual-side vents NEVER breach single-pod housing!)
+//   3: rear_gate         ∩ (hardware_mock_all ∪ thumb_cover) (+ 360-deg sweep & blocking wall!)
+//   4: base_c_ring       ∩ (thumb_cover ∪ rear_gate) (4x bayonet lugs in L-grooves & XY detents in windows!)
+//   5: mock_xiao         ∩ (mock_mini_joystick ∪ mock_tact_switches)
+//   6: DYNAMIC SWEEP: mock_xiao (-X slide-in/out) ∩ base_c_ring
+//   7: DYNAMIC SWEEP: rear_gate (+Z_local vertical groove insertion, detent tips clipped during transit) ∩ (base_c_ring ∪ hardware)
+//   8: print_plate_c_ring stacked 3-part kit pairwise (L0/L1/L2)
+//   9: ring_vent_cutouts ∩ electronics_keepout (8 dual-side vents wall safety)
+//  10: DYNAMIC DROP-IN: thumb_cover at dx=-2.00mm (dz=0,2,5,10mm) ∩ (base_c_ring ∪ hardware_mock_all)
+//  11: DYNAMIC SLIDE-LOCK: thumb_cover sliding dx=-2.00..0.00mm ∩ (base_c_ring ∪ hardware_mock_all)
+//  12: DYNAMIC FINAL LOCK: rear_gate descending (dz=0..10mm) AFTER thumb_cover is locked at dx=0 ∩ (base_c_ring ∪ thumb_cover ∪ hardware)
 check_id = 1;
 
-// Conservative keepout volume enclosing the entire Single-Pod outer housing (+ 0.5mm margin)
 module electronics_keepout() {
     thumb_frame()
-        translate([0, 0, (8.8 + thumb_outer_r) / 2])
+        translate([body_x_center, 0, (8.8 + thumb_outer_r) / 2])
             cube([body_len + 2, thumb_out_w + 1.0, thumb_outer_r - 8.8], center=true);
 }
 
@@ -36,10 +40,20 @@ if (check_id == 1) {
         }
     }
 } else if (check_id == 3) {
-    intersection() { base_c_ring(); thumb_cover(); }
+    union() {
+        intersection() { rear_gate(true); union() { hardware_mock_all(); thumb_cover(); } }
+        for (a = [0 : 45 : 315]) {
+            intersection() {
+                rear_gate(true);
+                mock_mini_joystick(joy_slide_stroke * cos(a), joy_slide_stroke * sin(a));
+            }
+        }
+    }
 } else if (check_id == 4) {
-    intersection() { mock_xiao(); union() { mock_mini_joystick(); mock_tact_switches(); } }
+    intersection() { base_c_ring(); union() { thumb_cover(); rear_gate(true); } }
 } else if (check_id == 5) {
+    intersection() { mock_xiao(); union() { mock_mini_joystick(); mock_tact_switches(); } }
+} else if (check_id == 6) {
     union() {
         for (dx = [-2.0, -5.0, -9.0, -14.0, -20.0]) {
             intersection() {
@@ -48,8 +62,49 @@ if (check_id == 1) {
             }
         }
     }
-} else if (check_id == 6) {
-    plate_interference();
 } else if (check_id == 7) {
+    union() {
+        intersection() { rear_gate(true); union() { base_c_ring(); hardware_mock_all(); } }
+        for (dz = [2.0, 5.0, 8.0, 12.0]) {
+            intersection() {
+                thumb_frame() translate([0, 0, dz]) rear_gate_local(false);
+                union() { base_c_ring(); hardware_mock_all(); }
+            }
+        }
+    }
+} else if (check_id == 8) {
+    plate_interference();
+} else if (check_id == 9) {
     intersection() { ring_vent_cutouts(); electronics_keepout(); }
+} else if (check_id == 10) {
+    // Drop thumb_cover vertically at dx = -lid_slide_stroke (-2.00mm) before sliding forward!
+    union() {
+        for (dz = [0.0, 1.5, 4.0, 8.0, 12.0]) {
+            intersection() {
+                thumb_frame() translate([-lid_slide_stroke, 0, dz]) thumb_cover_local();
+                union() { base_c_ring(); hardware_mock_all(); }
+            }
+        }
+    }
+} else if (check_id == 11) {
+    // Slide thumb_cover horizontally from dx = -2.00mm -> 0.00mm into internal bayonet L-grooves!
+    union() {
+        for (dx = [-2.0, -1.5, -1.0, -0.5, 0.0]) {
+            intersection() {
+                thumb_frame() translate([dx, 0, 0]) thumb_cover_local();
+                union() { base_c_ring(); hardware_mock_all(); }
+            }
+        }
+    }
+} else if (check_id == 12) {
+    // Final interlock: drop rear_gate straight down WITH thumb_cover ALREADY LOCKED at dx = 0!
+    union() {
+        intersection() { rear_gate(true); union() { base_c_ring(); thumb_cover(); hardware_mock_all(); } }
+        for (dz = [2.0, 5.0, 8.0, 12.0]) {
+            intersection() {
+                thumb_frame() translate([0, 0, dz]) rear_gate_local(false);
+                union() { base_c_ring(); thumb_cover(); hardware_mock_all(); }
+            }
+        }
+    }
 }
