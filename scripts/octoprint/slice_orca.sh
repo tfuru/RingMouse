@@ -181,7 +181,7 @@ slice_single_stl() {
     fi
 }
 
-echo "=== RingMouse v7 / Longer Cube 2 向けスライス設定: ${QUALITY_LABEL} ==="
+echo "=== RingMouse v8.2 / Longer Cube 2 向けスライス設定: ${QUALITY_LABEL} ==="
 
 # 特定パーツが指定された場合
 if [ ${#TARGET_PARTS[@]} -gt 0 ] && [ "${TARGET_PARTS[0]}" != "all" ] && [ "${TARGET_PARTS[0]}" != "plates" ]; then
@@ -202,7 +202,7 @@ if [ ${#TARGET_PARTS[@]} -gt 0 ] && [ "${TARGET_PARTS[0]}" != "all" ] && [ "${TA
     exit 0
 fi
 
-# 一括スライス対象（v7 2パーツ構成: --plates は 1 プレート 2 パーツキット 1 種、--all は全 3 種）
+# 一括スライス対象（v8.2 3パーツ構成: --plates は 1 プレート 3 パーツキット 1 種、--all は全 4 種）
 if [ "${TARGET_PARTS[0]}" = "plates" ]; then
     PARTS=(
         "print_plate_c_ring.stl"
@@ -212,6 +212,7 @@ else
         "print_plate_c_ring.stl"
         "base_c_ring.stl"
         "thumb_cover.stl"
+        "rear_gate.stl"
     )
 fi
 

@@ -1,4 +1,4 @@
-### 3Dプリント・スライス・OctoPrint 連携（RingMouse v7 / Longer Cube 2）
+### 3Dプリント・スライス・OctoPrint 連携（RingMouse v8.2 / Longer Cube 2）
 
 Longer Cube 2（0.4mm ノズル・Generic PLA・非加熱ベッド・終了時ベッド手前送り出し＆Z60 退避付）向けの OrcaSlicer 2.5.3+ プロファイル（`scripts/octoprint/profiles/orca/`）および OctoPrint CLI 連携ツールを備えています。  
 リポジトリルート（`RingMouse/`）からそのまま実行できます。
@@ -8,11 +8,11 @@ Longer Cube 2（0.4mm ノズル・Generic PLA・非加熱ベッド・終了時�
 python3 shell/scripts/build_and_verify.py
 
 # 2. OrcaSlicer でスライス（shell/gcode/*.gcode & *.3mf を生成）
-# ※ base_c_ring は縦置き (Y+90°)、thumb_cover はフラット外面接地＆ロックゲート上向き (X180°) へ自動補正されます
-# 1プレート 2パーツ完結キットのみスライス（推奨）
+# ※ base_c_ring は縦置き (Y+90°)、thumb_cover はフラット外面接地 (X180°)、rear_gate はそのまま XY 平置きへ自動補正されます
+# 1プレート 3パーツ完結キットのみスライス（推奨）
 ./scripts/octoprint/slice_orca.sh --plates
 
-# 全 3 種（一括プレート 1 種＋単体パーツ 2 種）を一括スライス
+# 全 4 種（一括プレート 1 種＋単体パーツ 3 種）を一括スライス
 ./scripts/octoprint/slice_orca.sh --all
 
 # 特定のパーツのみスライス（品質指定: --standard [0.20mm] / --medium [0.24mm]）
