@@ -1,0 +1,328 @@
+{
+  "schema_version": 1,
+  "parts": {
+    "C14663": {
+      "lcsc": "C14663",
+      "mfr_part": "CC0603KRX7R9BB104",
+      "brand": "YAGEO",
+      "category": "Multilayer Ceramic Capacitors MLCC - SMD/SMT",
+      "package": "0603",
+      "library_type": "Basic",
+      "is_basic": true,
+      "is_preferred": false,
+      "no_fee": true,
+      "assembly_type": "SMT",
+      "is_smt": true,
+      "stock": 32854107,
+      "can_presale": 14818172,
+      "component_source": "shop",
+      "moq": 20,
+      "loss_number": 15,
+      "min_purchase": 1,
+      "pre_min_purchase": 2314,
+      "rohs": true,
+      "is_buyable": true,
+      "no_buy_reason": "",
+      "unit_price": 0.0051,
+      "prices": [
+        {
+          "min_qty": 1,
+          "max_qty": 999,
+          "price": 0.0051
+        },
+        {
+          "min_qty": 1000,
+          "max_qty": 3999,
+          "price": 0.0039
+        },
+        {
+          "min_qty": 4000,
+          "max_qty": 7999,
+          "price": 0.0033
+        },
+        {
+          "min_qty": 8000,
+          "max_qty": 47999,
+          "price": 0.0028
+        },
+        {
+          "min_qty": 48000,
+          "max_qty": 99999,
+          "price": 0.0025
+        },
+        {
+          "min_qty": 100000,
+          "max_qty": -1,
+          "price": 0.0023
+        }
+      ],
+      "attributes": [
+        {
+          "name": "Voltage Rating",
+          "value": "50V"
+        },
+        {
+          "name": "Tolerance",
+          "value": "±10%"
+        },
+        {
+          "name": "Capacitance",
+          "value": "100nF"
+        },
+        {
+          "name": "Temperature Coefficient",
+          "value": "X7R"
+        }
+      ],
+      "description": "100nF 50V X7R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+      "datasheet_url": "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf",
+      "datasheet_mirror_url": "https://jlc-prod-smt.oss-eu-central-1.aliyuncs.com/smtDataManualFile/8667086713656442880-C14663.pdf?response-content-disposition=attachment%3B%20filename%3DC14663.pdf%3B%20filename%2A%3DUTF-8%27%27C14663.pdf&x-oss-date=20261209T080426Z&x-oss-expires=1800&x-oss-security-token=CAISgAN1q6Ft5B2yfSjIr6KHfM7etbUSgqq%2FTkDo3XIbe%2BFL2oOehDz2IHhMdHJsAOodtv0%2FmmhT6PkclqRLcbhpcmfjV%2BZHzLB8qdcL%2FTMM557b16cNrbH4M4H6aXeirtuwDsz9SNTCALjPD3nPii50x5bjaDymRCbLGJaViJlhHLN1Ow6jdmhpCctxLAlvo9NgFxm3D%2Fu2NQPwiWf9FVdhvhEG6Vly8qOi2MaRmFy8yFTx0b0SvJ%2BjYMrmPctoN9JnSdC5mfdzau3a1TJ84gRD0a5wkaVA1zbDs5bfISEIuUzebreLqY03dV4mOvdqIcMe8qigz88fk%2FfIioH6xyxKOexoSCnFTOiiupCcQLPyao9jLu6iayqViY7QaIOTqQohZmkAMwVOasAsI3Ngh4zF97Qt0cVNkXO9gWfLI8DtuMleWirOFsJcx6HD0eS19jklBdzSlusJRAJJUVBflCeKEaRNSAd3WGhEfM2%2BBt4QT30w5N2u00S8OSMImOFqjKKWD5sagAEYHoEsT%2FBqE3IXf4Z4kx2oLb7eq1M2tTt32MU6qp%2F1zXZvl%2Blqlbmugn8b9h5ZDByoJwrT3hZWq5SVDqWphrSQLolGUg3nmJVk02IyNslhmD8I6dUoFOKbcy6%2B2M94LB310JukEwZ%2FhKR7L%2BLqDI9SQubsLDMvxQHly%2Fk7Rs%2BIgSAA&x-oss-signature-version=OSS4-HMAC-SHA256&x-oss-credential=STS.Na27tjXj35hTLfY9rNwng5F5f%2F20261209%2Feu-central-1%2Foss%2Faliyun_v4_request&x-oss-signature=1f5da9b4dafcaa24a170e946f1bdbe9052e584d67ba1c8badc4233a078590f32",
+      "jlcpcb_url": "https://jlcpcb.com/partdetail/YAGEO-CC0603KRX7R9BB104/C14663",
+      "lcsc_url": "https://www.lcsc.com/product-detail/multilayer-ceramic-capacitors-mlcc-smd-smt_yageo-cc0603krx7r9bb104_C14663.html",
+      "alternatives": [],
+      "source": "jlcpcb",
+      "easyeda": {
+        "easyeda_std_uuid": "154b66255b01a09bf1c88bb1ea89be78",
+        "easyeda_uuid": "154b66255b01a09bf1c88bb1ea89be78",
+        "title": "CC0603KRX7R9BB104",
+        "description": "100nF (104) ±10% 50V",
+        "prefix": "C?",
+        "smt": true,
+        "jlc_on_sale": true,
+        "footprint_title": "C0603",
+        "footprint_uuid": "f8151fdc728a41ebbc304e11d39e5437",
+        "model_3d": "C0603_L1.6-W0.8-H0.8",
+        "pin_count": 2,
+        "pins": [
+          {
+            "number": "1",
+            "name": "1"
+          },
+          {
+            "number": "2",
+            "name": "2"
+          }
+        ],
+        "fetched_at": "2026-11-13T14:40:47.312Z"
+      },
+      "cached_at": "2026-12-09T08:04:25.935755+00:00"
+    },
+    "C115360": {
+      "lcsc": "C115360",
+      "mfr_part": "SKRPABE010",
+      "brand": "ALPSALPINE",
+      "category": "Tactile Switches",
+      "package": "SMD-4P,4.2x3.2mm",
+      "library_type": "Extended",
+      "is_basic": false,
+      "is_preferred": false,
+      "no_fee": false,
+      "assembly_type": "SMT",
+      "is_smt": true,
+      "stock": 45163,
+      "can_presale": 41337,
+      "component_source": "shop",
+      "moq": 5,
+      "loss_number": 4,
+      "min_purchase": 1,
+      "pre_min_purchase": 148,
+      "rohs": true,
+      "is_buyable": true,
+      "no_buy_reason": "",
+      "unit_price": 0.0755,
+      "prices": [
+        {
+          "min_qty": 1,
+          "max_qty": 99,
+          "price": 0.0755
+        },
+        {
+          "min_qty": 100,
+          "max_qty": 299,
+          "price": 0.0612
+        },
+        {
+          "min_qty": 300,
+          "max_qty": 999,
+          "price": 0.0542
+        },
+        {
+          "min_qty": 1000,
+          "max_qty": 3999,
+          "price": 0.0488
+        },
+        {
+          "min_qty": 4000,
+          "max_qty": 7999,
+          "price": 0.04
+        },
+        {
+          "min_qty": 8000,
+          "max_qty": -1,
+          "price": 0.0378
+        }
+      ],
+      "attributes": [
+        {
+          "name": "Operating Temperature",
+          "value": "-30℃~+85℃"
+        },
+        {
+          "name": "Contact Current",
+          "value": "50mA"
+        },
+        {
+          "name": "Operating Force",
+          "value": "1.6N"
+        },
+        {
+          "name": "Length",
+          "value": "4.2mm"
+        },
+        {
+          "name": "Termination Style",
+          "value": "J-Lead"
+        },
+        {
+          "name": "Voltage Rating",
+          "value": "16V"
+        },
+        {
+          "name": "Actuator Style",
+          "value": "Oval button"
+        },
+        {
+          "name": "Life",
+          "value": "100,000 Cycles"
+        },
+        {
+          "name": "Circuit",
+          "value": "SPST - Normally Open"
+        },
+        {
+          "name": "Switch Height",
+          "value": "2.5mm"
+        },
+        {
+          "name": "Mounting Type",
+          "value": "Surface Mount,Vertical"
+        },
+        {
+          "name": "Width",
+          "value": "3.2mm"
+        }
+      ],
+      "description": "-30℃~+85℃ 1.6N 100,000 cycles 16V 2.5mm 3.2mm 4.2mm 50mA J-Lead Oval button SPST-NO Surface Mount,Vertical SMD-4P,4.2x3.2mm Tactile Switches ROHS",
+      "datasheet_url": "https://www.lcsc.com/datasheet/lcsc_datasheet_2301121030_ALPSALPINE-SKRPABE010_C115360.pdf",
+      "datasheet_mirror_url": "https://jlc-prod-smt.oss-eu-central-1.aliyuncs.com/smtDataManualFile/8588899040583168000-C115360.pdf?response-content-disposition=attachment%3B%20filename%3DC115360.pdf%3B%20filename%2A%3DUTF-8%27%27C115360.pdf&x-oss-date=20261209T080427Z&x-oss-expires=1800&x-oss-security-token=CAISgAN1q6Ft5B2yfSjIr6KHfM7etbUSgqq%2FTkDo3XIbe%2BFL2oOehDz2IHhMdHJsAOodtv0%2FmmhT6PkclqRLcbhpcmfjV%2BZHzLB8qdcL%2FTMM557b16cNrbH4M4H6aXeirtuwDsz9SNTCALjPD3nPii50x5bjaDymRCbLGJaViJlhHLN1Ow6jdmhpCctxLAlvo9NgFxm3D%2Fu2NQPwiWf9FVdhvhEG6Vly8qOi2MaRmFy8yFTx0b0SvJ%2BjYMrmPctoN9JnSdC5mfdzau3a1TJ84gRD0a5wkaVA1zbDs5bfISEIuUzebreLqY03dV4mOvdqIcMe8qigz88fk%2FfIioH6xyxKOexoSCnFTOiiupCcQLPyao9jLu6iayqViY7QaIOTqQohZmkAMwVOasAsI3Ngh4zF97Qt0cVNkXO9gWfLI8DtuMleWirOFsJcx6HD0eS19jklBdzSlusJRAJJUVBflCeKEaRNSAd3WGhEfM2%2BBt4QT30w5N2u00S8OSMImOFqjKKWD5sagAEYHoEsT%2FBqE3IXf4Z4kx2oLb7eq1M2tTt32MU6qp%2F1zXZvl%2Blqlbmugn8b9h5ZDByoJwrT3hZWq5SVDqWphrSQLolGUg3nmJVk02IyNslhmD8I6dUoFOKbcy6%2B2M94LB310JukEwZ%2FhKR7L%2BLqDI9SQubsLDMvxQHly%2Fk7Rs%2BIgSAA&x-oss-signature-version=OSS4-HMAC-SHA256&x-oss-credential=STS.Na27tjXj35hTLfY9rNwng5F5f%2F20261209%2Feu-central-1%2Foss%2Faliyun_v4_request&x-oss-signature=442269fd935b17fb6e9752176ce9a19fa5b28664658c8ec31ba4d635c5f7690e",
+      "jlcpcb_url": "https://jlcpcb.com/partdetail/ALPSALPINE-SKRPABE010/C115360",
+      "lcsc_url": "https://www.lcsc.com/product-detail/tactile-switches_alpsalpine-skrpabe010_C115360.html",
+      "alternatives": [],
+      "source": "jlcpcb",
+      "easyeda": {
+        "easyeda_std_uuid": "e0cc0e1a7b164fd69bf36f7d31824288",
+        "easyeda_uuid": "e0cc0e1a7b164fd69bf36f7d31824288",
+        "title": "SKRPABE010",
+        "description": "",
+        "prefix": "SW?",
+        "smt": true,
+        "jlc_on_sale": true,
+        "footprint_title": "KEY-SMD_4P-L4.2-W3.2-P2.20-LS4.6",
+        "footprint_uuid": "6cecadb1e7764552b8e7c4700a6567b5",
+        "model_3d": "KEY-SMD_4P-L4.2-W3.2-H2.5-LS4.6-P2.2",
+        "pin_count": 4,
+        "pins": [
+          {
+            "number": "1",
+            "name": "1"
+          },
+          {
+            "number": "2",
+            "name": "2"
+          },
+          {
+            "number": "3",
+            "name": "3"
+          },
+          {
+            "number": "4",
+            "name": "4"
+          }
+        ],
+        "fetched_at": "2026-12-07T08:38:11.213Z"
+      },
+      "cached_at": "2026-12-09T08:04:25.935755+00:00"
+    }
+  },
+  "updated_at": "2026-12-09T08:04:27.951500+00:00",
+  "easyeda_pro": {
+    "projectName": "RingMouse",
+    "projectUuid": "591c74cddbef41faa93230cdda169a8f",
+    "systemLibraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+    "customLibraryUuid": "aa3c726b7f84419d8cc1f612ae9cb615",
+    "devices": {
+      "C14663": {
+        "name": "CC0603KRX7R9BB104",
+        "lcsc": "C14663",
+        "deviceUuid": "a299e4f29fd2469688f76621c3d59c4d",
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "symbolUuid": "d126a50cbb9a4a72858002e3c67525f9",
+        "footprintUuid": "f499007f726c45dbbd59d7d6a82bc126",
+        "model3DUuid": "624118aa3cc7497086c383c2d72e0852"
+      },
+      "C115360": {
+        "name": "SKRPABE010",
+        "lcsc": "C115360",
+        "deviceUuid": "0bc2d5d03f594ab28d5acc672f954ff9",
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "symbolUuid": "d4a50e3898de49aea9e952b081dd47ed",
+        "footprintUuid": "cd5b2d8e8596449d8ec2148d796cf335",
+        "model3DUuid": "ae5d847d70614025bd61627a9bd0bcb0"
+      },
+      "VR1_ADA2765": {
+        "name": "ADA-2765_RINGMOUSE",
+        "deviceUuid": "099374d45711425d998de450f002d6d9",
+        "libraryUuid": "aa3c726b7f84419d8cc1f612ae9cb615",
+        "symbolUuid": "f59d37667d0143d59b32f7a20c923321",
+        "footprintUuid": "209b568289ef4cac8e91de89f82afd6c"
+      },
+      "J1_XIAO_6P": {
+        "name": "CONN_6P_P1.50_XIAO",
+        "deviceUuid": "8654b046d28b4278ad2b11c7d9658735",
+        "libraryUuid": "aa3c726b7f84419d8cc1f612ae9cb615",
+        "symbolUuid": "b3b60d711d3a407f9439c2ffe783e9d9",
+        "footprintUuid": "c2d420eecf424a32901650d3f98a64ea"
+      },
+      "VR1_ADA2765_V11": {
+        "name": "ADA-2765_RINGMOUSE_V11",
+        "deviceUuid": "3d5f1f298cf04799b22afd1cc62246ca",
+        "libraryUuid": "aa3c726b7f84419d8cc1f612ae9cb615",
+        "symbolUuid": "f59d37667d0143d59b32f7a20c923321",
+        "footprintUuid": "042583dd4d7c45b59b367650f6f1d433"
+      },
+      "U_XIAO_14P": {
+        "name": "XIAO_CONTHROUGH_14P",
+        "deviceUuid": "6af5f8ecb96f4e36b63e38c35882b405",
+        "libraryUuid": "aa3c726b7f84419d8cc1f612ae9cb615",
+        "symbolUuid": "a99cefbdda26494aa0bb0aebb1491c70",
+        "footprintUuid": "2d31fe0d308d41e3a7291d7ebd9e0637"
+      },
+      "J_EXT_8P": {
+        "name": "CONN_8P_P1.27_EXT",
+        "deviceUuid": "ad3e329acb0e42669215b38e1a9807ae",
+        "libraryUuid": "aa3c726b7f84419d8cc1f612ae9cb615",
+        "symbolUuid": "33acfc0ff7214d559a2c077d1811cc2b",
+        "footprintUuid": "d3c9d9b082a3444ab4151efac77c3dc5"
+      },
+      "C1525": {
+        "name": "CL05B104KO5NNNC",
+        "deviceUuid": "2eaf9ba597d94b93917d2b625402739a",
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "symbolUuid": "836d64af04f34cafabe254ac8e948e20",
+        "footprintUuid": "6fbbb009724a4aee93b46abcd7ad26b6",
+        "footprintName": "C0402",
+        "supplierId": "C1525"
+      }
+    }
+  }
+}

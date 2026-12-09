@@ -1,0 +1,837 @@
+{
+    "version": "2.0.0",
+    "projectId": "591c74cddbef41faa93230cdda169a8f",
+    "components": {
+        "gge1": {
+            "props": {
+                "Unique ID": "gge1",
+                "Add into BOM": "no",
+                "Convert to PCB": "yes",
+                "Designator": "U_XIAO",
+                "Device": "0daf42879fd23869",
+                "Footprint": "c98376e4b976fec0",
+                "PCB Layer": "Default",
+                "Symbol": "fda283e6c2b8aea0",
+                "Name": "XIAO_XB3_3.5",
+                "Manufacturer": "MAC8",
+                "Manufacturer Part": "XB-3-3.5",
+                "Description": "Seeed Studio XIAO nRF52840 Sense Plus MAC8 XB-3-3.5 14-Pin Conthrough Stack (PCBA excluded)",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I379",
+                "Supplier": "",
+                "Supplier Part": "",
+                "DeviceName": "XIAO_CONTHROUGH_14P",
+                "FootprintName": "XIAO_XB3_35_14P"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "D0",
+                    "number": "1",
+                    "net": "EXT_A0",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "D1",
+                    "number": "2",
+                    "net": "EXT_A1",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                },
+                "3": {
+                    "name": "D2_A2",
+                    "number": "3",
+                    "net": "JOY_X",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "3"
+                    }
+                },
+                "4": {
+                    "name": "D3_A3",
+                    "number": "4",
+                    "net": "JOY_Y",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "4"
+                    }
+                },
+                "5": {
+                    "name": "D4_SDA",
+                    "number": "5",
+                    "net": "I2C_SDA",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "5"
+                    }
+                },
+                "6": {
+                    "name": "D5_SCL",
+                    "number": "6",
+                    "net": "I2C_SCL",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "6"
+                    }
+                },
+                "7": {
+                    "name": "D6",
+                    "number": "7",
+                    "net": "EXT_D6",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "7"
+                    }
+                },
+                "8": {
+                    "name": "D7",
+                    "number": "8",
+                    "net": "BTN_LEFT",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "8"
+                    }
+                },
+                "9": {
+                    "name": "D8",
+                    "number": "9",
+                    "net": "BTN_RIGHT",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "9"
+                    }
+                },
+                "10": {
+                    "name": "D9",
+                    "number": "10",
+                    "net": "EXT_D9",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "10"
+                    }
+                },
+                "11": {
+                    "name": "D10",
+                    "number": "11",
+                    "net": "JOY_PWR_EN",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "11"
+                    }
+                },
+                "12": {
+                    "name": "3V3",
+                    "number": "12",
+                    "net": "3V3",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "12"
+                    }
+                },
+                "13": {
+                    "name": "GND",
+                    "number": "13",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "13"
+                    }
+                },
+                "14": {
+                    "name": "5V",
+                    "number": "14",
+                    "net": "",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "14"
+                    }
+                }
+            }
+        },
+        "gge2": {
+            "props": {
+                "Unique ID": "gge2",
+                "Add into BOM": "no",
+                "Convert to PCB": "yes",
+                "Designator": "J_EXT",
+                "Device": "4e18c00c562e4e68",
+                "Footprint": "ac5e662c6e57ea1e",
+                "PCB Layer": "Default",
+                "Symbol": "dac03afab2b13119",
+                "Name": "EXT_IO_8P",
+                "Description": "8-Pin 1.27mm XIAO Expansion IO Pads (Pad only, PCBA excluded)",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I380",
+                "Manufacturer": "",
+                "Manufacturer Part": "",
+                "Supplier": "",
+                "Supplier Part": "",
+                "DeviceName": "CONN_8P_P1.27_EXT",
+                "FootprintName": "PAD_1x08_P1.27_D0.60"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "EXT_D6",
+                    "number": "1",
+                    "net": "EXT_D6",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "I2C_SCL",
+                    "number": "2",
+                    "net": "I2C_SCL",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                },
+                "3": {
+                    "name": "I2C_SDA",
+                    "number": "3",
+                    "net": "I2C_SDA",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "3"
+                    }
+                },
+                "4": {
+                    "name": "EXT_A1",
+                    "number": "4",
+                    "net": "EXT_A1",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "4"
+                    }
+                },
+                "5": {
+                    "name": "EXT_A0",
+                    "number": "5",
+                    "net": "EXT_A0",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "5"
+                    }
+                },
+                "6": {
+                    "name": "GND",
+                    "number": "6",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "6"
+                    }
+                },
+                "7": {
+                    "name": "3V3",
+                    "number": "7",
+                    "net": "3V3",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "7"
+                    }
+                },
+                "8": {
+                    "name": "EXT_D9",
+                    "number": "8",
+                    "net": "EXT_D9",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "8"
+                    }
+                }
+            }
+        },
+        "gge3": {
+            "props": {
+                "Unique ID": "gge3",
+                "Add into BOM": "no",
+                "Convert to PCB": "yes",
+                "Designator": "VR1",
+                "Device": "86aca16a374903d1",
+                "Footprint": "5020e17e1e507954",
+                "PCB Layer": "Default",
+                "Symbol": "c3e102272fa6e835",
+                "Name": "ADA-2765",
+                "Manufacturer": "Adafruit",
+                "Manufacturer Part": "ADA-2765",
+                "Description": "Adafruit ADA-2765 Mini Analog Joystick (v11.0 Conthrough stack, hand-soldered THT, PCBA excluded)",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I381",
+                "Supplier": "",
+                "Supplier Part": "",
+                "DeviceName": "ADA-2765_RINGMOUSE_V11",
+                "FootprintName": "ADA-2765_MINITHM_0DEG_V11"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "Y-",
+                    "number": "1",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "Y",
+                    "number": "2",
+                    "net": "JOY_Y",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                },
+                "3": {
+                    "name": "Y+",
+                    "number": "3",
+                    "net": "JOY_PWR_EN",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "3"
+                    }
+                },
+                "4": {
+                    "name": "X-",
+                    "number": "4",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "4"
+                    }
+                },
+                "5": {
+                    "name": "X",
+                    "number": "5",
+                    "net": "JOY_X",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "5"
+                    }
+                },
+                "6": {
+                    "name": "X+",
+                    "number": "6",
+                    "net": "JOY_PWR_EN",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "6"
+                    }
+                }
+            }
+        },
+        "gge4": {
+            "props": {
+                "Unique ID": "gge4",
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "1fe8585ad2681c1d",
+                "Footprint": "25e31355ec92d3fe",
+                "PCB Layer": "Default",
+                "Name": "={Value}",
+                "Designator": "C1",
+                "Symbol": "764f124c68417e8d",
+                "LCSC Part Name": "100nF ±10% 50V",
+                "Supplier Part": "C14663",
+                "Manufacturer": "YAGEO(国巨)",
+                "Manufacturer Part": "CC0603KRX7R9BB104",
+                "Supplier Footprint": "0603",
+                "JLCPCB Part Class": "Basic Part",
+                "Datasheet": "https://item.szlcsc.com/datasheet/CC0603KRX7R9BB104/15331.html",
+                "Supplier": "LCSC",
+                "3D Model": "624118aa3cc7497086c383c2d72e0852|0819f05c4eef4c71ace90d822a990e87",
+                "3D Model Title": "C0603_L1.6-W0.8-H0.8",
+                "3D Model Transform": "62.992,31.496,0,0,0,0,0,0,0",
+                "Value": "100nF",
+                "Tolerance": "±10%",
+                "Voltage Rating": "50V",
+                "Temperature Coefficient": "X7R",
+                "Description": "Capacitance:100nF Tolerance:±10% Tolerance:±10% Voltage Rating:50V Temperature Coefficient:X7R",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I382",
+                "DeviceName": "CC0603KRX7R9BB104",
+                "FootprintName": "C0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "JOY_PWR_EN",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge5": {
+            "props": {
+                "Unique ID": "gge5",
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "1fe8585ad2681c1d",
+                "Footprint": "25e31355ec92d3fe",
+                "PCB Layer": "Default",
+                "Name": "={Value}",
+                "Designator": "C2",
+                "Symbol": "764f124c68417e8d",
+                "LCSC Part Name": "100nF ±10% 50V",
+                "Supplier Part": "C14663",
+                "Manufacturer": "YAGEO(国巨)",
+                "Manufacturer Part": "CC0603KRX7R9BB104",
+                "Supplier Footprint": "0603",
+                "JLCPCB Part Class": "Basic Part",
+                "Datasheet": "https://item.szlcsc.com/datasheet/CC0603KRX7R9BB104/15331.html",
+                "Supplier": "LCSC",
+                "3D Model": "624118aa3cc7497086c383c2d72e0852|0819f05c4eef4c71ace90d822a990e87",
+                "3D Model Title": "C0603_L1.6-W0.8-H0.8",
+                "3D Model Transform": "62.992,31.496,0,0,0,0,0,0,0",
+                "Value": "100nF",
+                "Tolerance": "±10%",
+                "Voltage Rating": "50V",
+                "Temperature Coefficient": "X7R",
+                "Description": "Capacitance:100nF Tolerance:±10% Tolerance:±10% Voltage Rating:50V Temperature Coefficient:X7R",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I383",
+                "DeviceName": "CC0603KRX7R9BB104",
+                "FootprintName": "C0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "JOY_X",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge6": {
+            "props": {
+                "Unique ID": "gge6",
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "bf57584358d2a030",
+                "Footprint": "7fd05d44cbdbc956",
+                "PCB Layer": "Default",
+                "Symbol": "bf24330f1840b525",
+                "Designator": "C3",
+                "LCSC Part Name": "100nF ±10% 16V",
+                "Supplier Part": "C1525",
+                "Manufacturer": "SAMSUNG(三星)",
+                "Manufacturer Part": "CL05B104KO5NNNC",
+                "Supplier Footprint": "0402",
+                "JLCPCB Part Class": "Basic Part",
+                "Datasheet": "https://item.szlcsc.com/datasheet/CL05B104KO5NNNC/1877.html",
+                "Supplier": "LCSC",
+                "3D Model": "b7d13df3e9464d7a99d0651d1a5b4d57|0819f05c4eef4c71ace90d822a990e87",
+                "3D Model Title": "C0402_L1.0-W0.5-H0.5",
+                "3D Model Transform": "39.37,19.685,0,0,0,0,0,0,0",
+                "Value": "100nF",
+                "Tolerance": "±10%",
+                "Voltage Rating": "16V",
+                "Temperature Coefficient": "X7R",
+                "Name": "={Value}",
+                "Description": "Capacitance:100nF Tolerance:±10% Tolerance:±10% Voltage Rating:16V Temperature Coefficient:X7R",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I384",
+                "DeviceName": "CL05B104KO5NNNC",
+                "FootprintName": "C0402"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "JOY_Y",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge7": {
+            "props": {
+                "Unique ID": "gge7",
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "98ceed8f524f59fd",
+                "PCB Layer": "Default",
+                "Symbol": "91bba5ada97f835e",
+                "Designator": "SW2",
+                "Footprint": "ba108f3aeaca810c",
+                "Supplier": "LCSC",
+                "Manufacturer": "ALPSALPINE(阿尔卑斯阿尔派)",
+                "Manufacturer Part": "SKRPABE010",
+                "Supplier Part": "C115360",
+                "JLCPCB Part Class": "Extended Part",
+                "LCSC Part Name": "4.2*3.2*2.5mm 立贴 轻触开关",
+                "Supplier Footprint": "SMD",
+                "Datasheet": "https://atta.szlcsc.com/upload/public/pdf/source/20230112/DF75D5D18E1B5268218CBB1743AEACBB.pdf",
+                "3D Model": "ae5d847d70614025bd61627a9bd0bcb0|0819f05c4eef4c71ace90d822a990e87",
+                "3D Model Title": "KEY-SMD_4P-L4.2-W3.2-H2.5-LS4.6-P2.2",
+                "3D Model Transform": "184.96971,125.984,0,0,0,0,0,-0.005,0",
+                "Circuit": "SPST",
+                "Actuator Style": "Oval button",
+                "Mounting Style": "Brick nogging",
+                "Switch Length": "4.2mm",
+                "Switch Width": "3.2mm",
+                "Switch Height": "2.5mm",
+                "Contact Current": "50mA",
+                "Voltage Rating (DC)": "16V",
+                "With Lamp": "-",
+                "Mechanical Life": "-",
+                "Name": "={Manufacturer Part}",
+                "Description": "Circuit:SPST Actuator Style:Oval button Mounting Style:Brick nogging Switch Length:4.2mm Switch Width:3.2mm Switch Height:2.5mm Contact Current:50mA Voltage Rating (DC):16V With Lamp:- Mechanical Life:-",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I385",
+                "DeviceName": "SKRPABE010",
+                "FootprintName": "KEY-SMD_4P-L4.2-W3.2-P2.20-LS4.6"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "BTN_LEFT",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "BTN_LEFT",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                },
+                "3": {
+                    "name": "3",
+                    "number": "3",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "3"
+                    }
+                },
+                "4": {
+                    "name": "4",
+                    "number": "4",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "4"
+                    }
+                }
+            }
+        },
+        "gge8": {
+            "props": {
+                "Unique ID": "gge8",
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "98ceed8f524f59fd",
+                "PCB Layer": "Default",
+                "Symbol": "91bba5ada97f835e",
+                "Designator": "SW3",
+                "Footprint": "ba108f3aeaca810c",
+                "Supplier": "LCSC",
+                "Manufacturer": "ALPSALPINE(阿尔卑斯阿尔派)",
+                "Manufacturer Part": "SKRPABE010",
+                "Supplier Part": "C115360",
+                "JLCPCB Part Class": "Extended Part",
+                "LCSC Part Name": "4.2*3.2*2.5mm 立贴 轻触开关",
+                "Supplier Footprint": "SMD",
+                "Datasheet": "https://atta.szlcsc.com/upload/public/pdf/source/20230112/DF75D5D18E1B5268218CBB1743AEACBB.pdf",
+                "3D Model": "ae5d847d70614025bd61627a9bd0bcb0|0819f05c4eef4c71ace90d822a990e87",
+                "3D Model Title": "KEY-SMD_4P-L4.2-W3.2-H2.5-LS4.6-P2.2",
+                "3D Model Transform": "184.96971,125.984,0,0,0,0,0,-0.005,0",
+                "Circuit": "SPST",
+                "Actuator Style": "Oval button",
+                "Mounting Style": "Brick nogging",
+                "Switch Length": "4.2mm",
+                "Switch Width": "3.2mm",
+                "Switch Height": "2.5mm",
+                "Contact Current": "50mA",
+                "Voltage Rating (DC)": "16V",
+                "With Lamp": "-",
+                "Mechanical Life": "-",
+                "Name": "={Manufacturer Part}",
+                "Description": "Circuit:SPST Actuator Style:Oval button Mounting Style:Brick nogging Switch Length:4.2mm Switch Width:3.2mm Switch Height:2.5mm Contact Current:50mA Voltage Rating (DC):16V With Lamp:- Mechanical Life:-",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I386",
+                "DeviceName": "SKRPABE010",
+                "FootprintName": "KEY-SMD_4P-L4.2-W3.2-P2.20-LS4.6"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "BTN_RIGHT",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "BTN_RIGHT",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                },
+                "3": {
+                    "name": "3",
+                    "number": "3",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "3"
+                    }
+                },
+                "4": {
+                    "name": "4",
+                    "number": "4",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "4"
+                    }
+                }
+            }
+        }
+    },
+    "designRule": {
+        "trackPhysics": {
+            "copperThickness1oz": {
+                "name": "copperThickness1oz",
+                "isDefault": true,
+                "unit": "mm",
+                "strokeValue": {
+                    "common": {
+                        "min": 0.127,
+                        "max": 2.54,
+                        "default": 0.254
+                    }
+                }
+            },
+            "copperThickness2oz": {
+                "name": "copperThickness2oz",
+                "isDefault": false,
+                "unit": "mm",
+                "strokeValue": {
+                    "common": {
+                        "min": 0.203,
+                        "max": 2.54,
+                        "default": 0.254
+                    }
+                }
+            }
+        },
+        "netRule": {
+            "EXT_A0": {
+                "net": "EXT_A0",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "EXT_A1": {
+                "net": "EXT_A1",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "JOY_X": {
+                "net": "JOY_X",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "JOY_Y": {
+                "net": "JOY_Y",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "I2C_SDA": {
+                "net": "I2C_SDA",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "I2C_SCL": {
+                "net": "I2C_SCL",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "EXT_D6": {
+                "net": "EXT_D6",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "GND": {
+                "net": "GND",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "3V3": {
+                "net": "3V3",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "JOY_PWR_EN": {
+                "net": "JOY_PWR_EN",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "EXT_D9": {
+                "net": "EXT_D9",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "BTN_RIGHT": {
+                "net": "BTN_RIGHT",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "BTN_LEFT": {
+                "net": "BTN_LEFT",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            }
+        }
+    },
+    "differentialPair": {},
+    "netClass": {},
+    "equalLengthNetGroup": {},
+    "differentialPairGroups": {}
+}
