@@ -16,7 +16,7 @@ MEDIUM_PROCESS="${PROFILE_DIR}/process/0.24mm Medium @Longer Cube 2.json"
 
 # デフォルト品質
 PROCESS_PROFILE="${STANDARD_PROCESS}"
-QUALITY_LABEL="標準 (0.20mm Standard / サポートOFF / 外側ブリム5mm)"
+QUALITY_LABEL="標準 (0.20mm Standard / サポートOFF / ブリム10mm・ギャップ0mm・非加熱ベッド反り対策)"
 
 # オプション解析
 TARGET_PARTS=()
@@ -24,12 +24,12 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --medium|-m|--draft)
             PROCESS_PROFILE="${MEDIUM_PROCESS}"
-            QUALITY_LABEL="中程度 / ドラフト (0.24mm Medium / サポートOFF / 外側ブリム5mm)"
+            QUALITY_LABEL="中程度 / ドラフト (0.24mm Medium / サポートOFF / ブリム10mm・ギャップ0mm・非加熱ベッド反り対策)"
             shift
             ;;
         --standard|-s)
             PROCESS_PROFILE="${STANDARD_PROCESS}"
-            QUALITY_LABEL="標準 (0.20mm Standard / サポートOFF / 外側ブリム5mm)"
+            QUALITY_LABEL="標準 (0.20mm Standard / サポートOFF / ブリム10mm・ギャップ0mm・非加熱ベッド反り対策)"
             shift
             ;;
         --plates|-p)
