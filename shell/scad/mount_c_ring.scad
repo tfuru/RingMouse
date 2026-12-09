@@ -36,17 +36,21 @@ module ring_vent_cutouts() {
                 }
             }
             ring_vent_slot((vent_x_start + vent_x_end) / 2, 81.0, 8.4, 5.0);
-            for (xc = [vent_x_prox, vent_x_dist]) {
-                ring_vent_slot(xc, -68.0, vent_row_len, 4.4);
+            if (ring_vent_dors_enable) {
+                for (xc = [vent_x_prox, vent_x_dist]) {
+                    ring_vent_slot(xc, -68.0, vent_row_len, 4.4);
+                }
             }
         } else {
-            // Recommended ("hex_2x2"): 4 palmar slots (+60, +104 deg) + 4 dorsal slots (-52, -86 deg) = 8 vents, 3 hoop ribs!
+            // Palmar 4 slots (+60, +104 deg); Dorsal 4 slots (-52, -86 deg) auto-disabled when bat_dorsal occupies dorsal arc!
             for (xc = [vent_x_prox, vent_x_dist]) {
                 for (th = [ring_vent_palm_t1, ring_vent_palm_t2]) {
                     ring_vent_slot(xc, th, vent_row_len, ring_vent_width_palm);
                 }
-                for (th = [ring_vent_dors_t1, ring_vent_dors_t2]) {
-                    ring_vent_slot(xc, th, vent_row_len, ring_vent_width_dors);
+                if (ring_vent_dors_enable) {
+                    for (th = [ring_vent_dors_t1, ring_vent_dors_t2]) {
+                        ring_vent_slot(xc, th, vent_row_len, ring_vent_width_dors);
+                    }
                 }
             }
         }

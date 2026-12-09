@@ -46,10 +46,13 @@ module cable_tie_lug_cavity() {
 }
 
 // ----------------------------------------------------------------------------
-// UNIFIED FLUSH-UNIBODY POD + ARMORED +Y_LOCAL 401025 BATTERY TUNNEL POSITIVE GEOMETRY (v9.1)
-//   - Single monolithic block across Y_local = -11.90..+18.95, Z = 8.80..24.00, X = -18.60..+15.80 (ZERO steps!)
-//   - Unified 0.60mm top bevel (Y = -11.30..+18.35) matches thumb_cover & rear_gate 100% flush!
-//   - Palmar-bottom C1.60 bevel (pure diagonal wall 1.73mm >= 1.50mm) + smooth C-ring root fairing!
+// POD + ARMORED 401025 BATTERY TUNNEL POSITIVE GEOMETRY (v10.0 Dorsal-Ulnar + Slim 23.80mm Pod!)
+//   - Main pod returns to symmetric 23.80mm (Y_local=-11.90..+11.90, Z=8.80..24.00, X=-18.60..+15.80)
+//   - Dorsal-ulnar armored tunnel sits flat in global YZ (Yg=-5.05..+9.05, Zg=-17.20..-11.00):
+//       * C0.80 dorsal outer bevels (pure diagonal wall = 1.66mm >= 1.50mm!)
+//       * +Y wall & bore floor stop at bat_dors_stop_x (-17.40mm) giving bat_cap a dead-solid stop lip!
+//       * Dorsal roof & -Y fairing run full length to -18.60mm -> 1.55mm bridge above 45-deg diamond window!
+//       * Smooth C-ring +Y blend (ring_len) & dorsal-root fairing (2.20mm below -Y mic slit, 1.84mm wire wall!)
 // ----------------------------------------------------------------------------
 module base_core_positive() {
     thumb_frame() {
@@ -60,16 +63,15 @@ module base_core_positive() {
                 translate([body_x_center, pod_y_center, thumb_split_r - 1.20])
                     rounded_rect_z(body_len - 1.20, pod_total_w - 1.20, 1.20, r=1.0);
             }
-            if (bat_enable) {
-                // Sleek C1.60 chamfer along +Y palmar-bottom outer corner (pure diagonal wall = 1.73mm!)
+            if (bat_palmar) {
+                // Legacy v9.1 C1.60 chamfer along +Y palmar-bottom outer corner
                 translate([body_x_center, pod_y_max, 8.80])
                     rotate([45, 0, 0])
                         cube([body_len + 2.0, 2.26, 2.26], center=true);
             }
         }
 
-        if (bat_enable) {
-            // Smooth structural root fairing blending battery floor (Z=8.80) cleanly INTO C-ring wall (r=10.8 < 11.50)!
+        if (bat_palmar) {
             translate([ring_x_prox, 0, 0])
                 rotate([90, 0, 90])
                     linear_extrude(height = ring_len)
@@ -80,6 +82,64 @@ module base_core_positive() {
                             [bat_cav_y0 - 2.60,  5.60]
                         ]);
         }
+    }
+
+    if (bat_dorsal) {
+        oy0 = bat_dors_out_y0;   // -5.05
+        oy1 = bat_dors_out_y1;   // +9.05
+        oz0 = bat_dors_out_z0;   // -17.20
+        z0  = bat_dors_z0;       // -15.60
+        bv  = bat_dors_bevel;    // 0.80
+
+        // A. Main 4-wall dorsal-ulnar armored housing (X = bat_dors_stop_x -17.40 .. +15.80 -> flat on Z=0 bed!)
+        translate([bat_dors_stop_x, 0, 0])
+            rotate([90, 0, 90])
+                linear_extrude(height = body_x_dist - bat_dors_stop_x)
+                    polygon(points=[
+                        [oy0,      oz0 + bv],
+                        [oy0 + bv, oz0],
+                        [oy1 - bv, oz0],
+                        [oy1,      oz0 + bv],
+                        [oy1,      -9.30],
+                        [oy0,      -9.30]
+                    ]);
+
+        // B. Proximal dorsal armor roof extension (X = -18.60 .. -17.35) backing 1.55mm bridge above 45-deg diamond window!
+        translate([body_x_prox, 0, 0])
+            rotate([90, 0, 90])
+                linear_extrude(height = (bat_dors_stop_x + 0.05) - body_x_prox)
+                    polygon(points=[
+                        [oy0,      oz0 + bv],
+                        [oy0 + bv, oz0],
+                        [oy1 - bv, oz0],
+                        [oy1,      oz0 + bv],
+                        [oy1,      z0],
+                        [oy0,      z0]
+                    ]);
+
+        // C. Smooth +Y C-ring tangent blend over ring_len (X = -14.60 .. +15.80 -> 0-deg overhang when printed upright!)
+        translate([ring_x_prox, 0, 0])
+            rotate([90, 0, 90])
+                linear_extrude(height = ring_len)
+                    polygon(points=[
+                        [oy1,  -11.00],
+                        [oy1,   -7.20],
+                        [6.50,  -8.50],
+                        [6.50, -11.00]
+                    ]);
+
+        // D. Dorsal-root structural fairing (X = -18.60 .. +15.80) fusing pod -Y_local root (loc -11.90, 11.50 = glob -6.74,-15.12,
+        //    2.20mm below -Y mic slit!) into battery box -Y wall -> 1.84mm pure outer wall around internal wire tunnel!
+        translate([body_x_prox, 0, 0])
+            rotate([90, 0, 90])
+                linear_extrude(height = body_len)
+                    polygon(points=[
+                        [-6.74, -15.12],
+                        [oy0,   oz0 + bv],
+                        [-3.80, oz0 + bv],
+                        [-3.80, -10.60],
+                        [-6.74,  -9.50]
+                    ]);
     }
     cable_tie_lug_positive();
 }
@@ -113,15 +173,61 @@ module base_core_cavities() {
     // Subtracts the r_in + inner_wall (11.00mm) safety cylinder so >=1.50mm pure bore wall is MATHEMATICALLY guaranteed!
     if (bat_enable) {
         difference() {
-            thumb_frame() {
-                prox_cut_w = body_x_prox - 1.20;
-                translate([(prox_cut_w + 4.50) / 2, (-3.80 + bat_cav_y0 + 0.30) / 2, bat_wire_ch_z0])
-                    linear_extrude(height = (xiao_floor_r + 0.05) - bat_wire_ch_z0)
-                        square([4.50 - prox_cut_w, (bat_cav_y0 + 0.30) - (-3.80)], center=true);
+            union() {
+                thumb_frame() {
+                    prox_cut_w = body_x_prox - 1.20;
+                    if (bat_dorsal) {
+                        // v10.0: Route under-floor BAT+/BAT- wire channel out the -Y_local (dorsal) side under XIAO!
+                        translate([(prox_cut_w + 4.50) / 2, (-(thumb_in_w / 2) + 3.80) / 2, bat_wire_ch_z0])
+                            linear_extrude(height = (xiao_floor_r + 0.05) - bat_wire_ch_z0)
+                                square([4.50 - prox_cut_w, 3.80 - (-(thumb_in_w / 2))], center=true);
+                    } else {
+                        translate([(prox_cut_w + 4.50) / 2, (-3.80 + bat_cav_y0 + 0.30) / 2, bat_wire_ch_z0])
+                            linear_extrude(height = (xiao_floor_r + 0.05) - bat_wire_ch_z0)
+                                square([4.50 - prox_cut_w, (bat_cav_y0 + 0.30) - (-3.80)], center=true);
+                    }
+                }
+                if (bat_dorsal) {
+                    // v10.0 Proximal -X open wire-pass groove (X=-19.80..-13.50, 2.10mm dia capsule -> 0-deg overhang!)
+                    // Connects under-XIAO -Y channel glob(-7.34,-11.72) straight into dorsal battery cavity glob(-3.30,-12.60)!
+                    prox_cut_w = body_x_prox - 1.20;
+                    translate([prox_cut_w, 0, 0])
+                        rotate([90, 0, 90])
+                            linear_extrude(height = bat_wire_pass_x1 - prox_cut_w)
+                                hull() {
+                                    translate([-7.34, -11.72]) circle(d=2.10, $fn=24);
+                                    translate([-3.30, -12.60]) circle(d=2.10, $fn=24);
+                                }
+                }
             }
             translate([body_x_center, 0, 0])
                 finger_cyl(r_in + inner_wall, body_len + 16);
         }
+    }
+
+    // v10.0 Dorsal-Ulnar Battery Cavity & Dorsal 45-deg Pointed-Hex Detent Window (global coordinates!)
+    if (bat_dorsal) {
+        prox_cut_d = body_x_prox - 1.20;
+        // 1. Main rectangular battery tunnel (4.60 x 11.00 x 29.20mm internal clear; 1.50mm bed-flat distal wall!)
+        translate([(prox_cut_d + bat_cav_x1) / 2, (bat_dors_y0 + bat_dors_y1) / 2, (bat_dors_z0 + bat_dors_z1) / 2])
+            cube([bat_cav_x1 - prox_cut_d, bat_dors_y1 - bat_dors_y0, bat_dors_z1 - bat_dors_z0], center=true);
+
+        // 2. Dorsal 45-deg self-supporting pointed-hex detent window for bat_cap tooth (X=-17.05..-14.15, Yg=-3.25..-1.25!)
+        //    Leaves 1.55mm pure solid proximal bridge (-18.60..-17.05) & 1.80mm -Y corner wall! Zero overhangs!
+        bw_yc = bat_cap_tooth_y0 + bat_cap_tooth_w / 2;   // -2.25mm
+        bw_hw = bat_cap_win_w / 2;                        // 1.00mm (2.00mm wide in Yg)
+        bw_hs = bat_cap_win_hs;                           // 0.45mm (0.90mm straight in X)
+        bw_hl = bw_hs + bw_hw;                            // 1.45mm (45-deg pointed ends -> apexes -17.05 / -14.15!)
+        translate([bat_cap_win_xc, bw_yc, bat_dors_out_z0 - 0.50])
+            linear_extrude(height = bat_dors_wall_out + 0.70)
+                polygon(points=[
+                    [-bw_hl,  0    ],
+                    [-bw_hs, -bw_hw],
+                    [ bw_hs, -bw_hw],
+                    [ bw_hl,  0    ],
+                    [ bw_hs,  bw_hw],
+                    [-bw_hs,  bw_hw]
+                ]);
     }
 
     thumb_frame() {
@@ -162,8 +268,7 @@ module base_core_cavities() {
                 square([-12.60 - prox_cut, thumb_in_w], center=true);
 
         // 1d. Captive Vertical Slide Grooves for XY-printed rear_gate (AND drop-in entry for proximal bayonet lugs!)
-        //     When bat_enable: spans continuously from Y=-10.35 across +Y partition wall to outer battery groove Y=+17.40!
-        if (bat_enable) {
+        if (bat_palmar) {
             // Main pod section (Y = -10.35..+11.90, Z = xiao_floor_r..25.00)
             translate([(gate_groove_x0 + gate_groove_x1) / 2, (-grv_out + bat_cav_y0) / 2, xiao_floor_r])
                 linear_extrude(height=(thumb_split_r - xiao_floor_r) + 1.0)
@@ -173,7 +278,6 @@ module base_core_cavities() {
                 linear_extrude(height=(thumb_split_r - bat_cav_z0) + 1.0)
                     square([gate_groove_x1 - gate_groove_x0, bat_grv_y_out - (bat_cav_y0 - 0.05)], center=true);
             // Open proximal flush-rear-panel window across +Y partition & battery bay (X = -19.80..-16.60)
-            // Leaves solid 1.95mm proximal lips on -Y (-11.90..-9.40) and +Y (+16.50..+18.95)!
             translate([(prox_cut + (gate_groove_x0 + 0.05)) / 2, (in_half - 0.05 + bat_cav_y0) / 2, xiao_floor_r])
                 linear_extrude(height=(thumb_split_r - xiao_floor_r) + 1.0)
                     square([(gate_groove_x0 + 0.05) - prox_cut, bat_cav_y0 - (in_half - 0.05)], center=true);
@@ -190,7 +294,7 @@ module base_core_cavities() {
         translate([(gate_groove_x0 + gate_groove_x1) / 2, -grv_out, thumb_split_r])
             rotate([45, 0, 0])
                 cube([gate_groove_x1 - gate_groove_x0 + 0.1, 0.90, 0.90], center=true);
-        if (bat_enable) {
+        if (bat_palmar) {
             translate([(gate_groove_x0 + gate_groove_x1) / 2, bat_grv_y_out, bat_out_z1])
                 rotate([45, 0, 0])
                     cube([gate_groove_x1 - gate_groove_x0 + 0.1, 0.90, 0.90], center=true);
@@ -234,9 +338,8 @@ module base_core_cavities() {
                     square([mic_slit_x1 - xiao_backstop_x, xiao_in_w], center=true);
         }
 
-        // 1h. v9.0 Armored +Y_local 401025 Battery Tunnel Cavity (X = -19.80..+14.30, Y = +11.90..+16.50, Z = 9.80..20.80!)
-        //     4.60 x 11.00 x 28.45 mm (+1.40mm rear_gate PCM recess = 29.85mm!); distal wall 1.50mm flat on Z=0 bed!
-        if (bat_enable) {
+        // 1h. Legacy v9.0 Armored +Y_local 401025 Battery Tunnel Cavity (active only when bat_palmar=true)
+        if (bat_palmar) {
             translate([(prox_cut + bat_cav_x1) / 2, (bat_cav_y0 + bat_cav_y1) / 2, bat_cav_z0])
                 linear_extrude(height = bat_cav_z1 - bat_cav_z0)
                     square([bat_cav_x1 - prox_cut, bat_cav_y1 - bat_cav_y0], center=true);
@@ -325,9 +428,9 @@ module base_core_cavities() {
                         [-dw_hs,  dw_hz]
                     ]);
 
-        // +Y diamond detent window (outer battery armor wall when bat_enable, else standard +Y pod wall)
-        dw_y_pos = bat_enable ? (bat_grv_y_out - 0.15) : (grv_out - 0.15);
-        dw_z_pos = bat_enable ? ((bat_detent_z0 + bat_detent_z1) / 2) : dw_zc;
+        // +Y diamond detent window (outer battery armor wall when bat_palmar, else standard symmetric +Y pod wall)
+        dw_y_pos = bat_palmar ? (bat_grv_y_out - 0.15) : (grv_out - 0.15);
+        dw_z_pos = bat_palmar ? ((bat_detent_z0 + bat_detent_z1) / 2) : dw_zc;
         translate([dw_xc, dw_y_pos, dw_z_pos])
             rotate([-90, 0, 0])
                 linear_extrude(height = min_wall + 1.0)
@@ -383,7 +486,7 @@ module rear_gate_local(include_detent_tips=true) {
     difference() {
         union() {
             // 1. Main 2.20mm thick XY-printed interlocking gate plate inside base_c_ring grooves (X = -16.35..-14.15)
-            if (bat_enable) {
+            if (bat_palmar) {
                 // Continuous full-width plate across main pod & battery tunnel (Y = -10.05..+17.10, Z = 11.70..24.35)
                 translate([gxc, (-arm_out + bat_arm_y_out) / 2, (gate_z_bot + cap_z0 + 0.10) / 2])
                     cube([gate_thick, bat_arm_y_out - (-arm_out), (cap_z0 + 0.10) - gate_z_bot], center=true);
@@ -403,8 +506,7 @@ module rear_gate_local(include_detent_tips=true) {
                     cube([cap_x_len, 15.80, (cap_z0 + 0.10) - gate_z_bot], center=true);
             }
 
-            // 3. ONE SINGLE UNIFIED FLUSH TOP CAP (X = -18.60..-14.15, Y = -11.30..+18.35, Z = 24.25..25.70!)
-            //    ZERO height steps! Mirrors thumb_cover's exact width, Z=25.70 top, rounded corners & 0.45mm bevel!
+            // 3. ONE SINGLE UNIFIED FLUSH TOP CAP (X = -18.60..-14.15, Y = cover_y_min..cover_y_max, Z = 24.25..25.70!)
             cap_r0 = 1.40;
             cap_r1 = 1.00;
             hull() {
@@ -435,9 +537,9 @@ module rear_gate_local(include_detent_tips=true) {
                                 [-arm_out,          det_zc + 0.73],
                                 [-(arm_out - 0.10), det_zc + 0.73]
                             ]);
-                y_arm_p = bat_enable ? bat_arm_y_out : arm_out;
-                y_det_p = bat_enable ? bat_det_pk    : det_pk;
-                z_det_p = bat_enable ? bat_det_zc    : det_zc;
+                y_arm_p = bat_palmar ? bat_arm_y_out : arm_out;
+                y_det_p = bat_palmar ? bat_det_pk    : det_pk;
+                z_det_p = bat_palmar ? bat_det_zc    : det_zc;
                 translate([gx0, 0, 0])
                     rotate([90, 0, 90])
                         linear_extrude(height = gate_thick)
@@ -463,14 +565,12 @@ module rear_gate_local(include_detent_tips=true) {
         // 2. Dual XY-plane compliant spring-arm flexure slots (0.85mm wide) splitting unified top cap into symmetric pinch tabs!
         translate([cap_xc, -8.325, (flex_root_z + gate_z_top + 0.50) / 2])
             cube([cap_x_len + 1.20, 0.85, (gate_z_top + 0.50) - flex_root_z], center=true);
-        if (bat_enable) {
+        if (bat_palmar) {
             translate([cap_xc, (bat_slot_y0 + bat_slot_y1) / 2, (bat_root_z + gate_z_top + 0.50) / 2])
                 cube([cap_x_len + 1.20, 0.85, (gate_z_top + 0.50) - bat_root_z], center=true);
-            // 3. Internal 1.40mm deep PCM & wire-exit relief recess on bed-side +X face (X = -15.55..-14.15)!
-            //    45-deg inner ceiling chamfer keeps flat bridge span at just 1.65mm & leaves 3.05mm solid rear wall!
             rec_x0 = gx1 - bat_pcm_recess_x;   // -15.55mm
             rec_y0 = bat_cav_y0 + 0.25;        // +12.15mm
-            rec_y1 = bat_slot_y0 + 0.15;       // +15.10mm (opens cleanly into flexure slot -> zero thin sliver!)
+            rec_y1 = bat_slot_y0 + 0.15;       // +15.10mm
             translate([0, 0, bat_leg_z0 - 0.10])
                 linear_extrude(height = bat_cav_z1 - (bat_leg_z0 - 0.10))
                     polygon(points=[
@@ -497,6 +597,94 @@ module rear_gate_flat() {
     translate([-(gate_z_bot + gate_z_top) / 2, 0, gate_x_back])
         rotate([0, 90, 0])
             rear_gate_local(true);
+}
+
+// ----------------------------------------------------------------------------
+// PART 4: v10.0 Dedicated Dorsal-Ulnar XY-Flex Snap Battery Plug (bat_cap.stl)
+//   - Sits 100% flush at X = -18.60..-14.80 (0.80mm clear of -14.00mm PCM + 2.00mm wire cove!)
+//   - L-shaped proximal stop flange (X=-18.60..-17.45) locks squarely against +Y/bore ledge (-17.40)!
+//   - Horizontal XY-printed flexure beam (L=8.15mm, t=1.20mm -> 1.08% strain, ~220gf click, ZERO Z delamination!)
+//   - 45-deg double-ramped detent tooth snaps into dorsal 45-deg diamond window; fingernail release via 1.00mm slot!
+//   - Prints 100% FLAT on Z = 0 (outer face X = -18.60 on bed, height 3.80mm, ZERO overhangs >45 deg!)
+// ----------------------------------------------------------------------------
+module bat_cap_local(include_tooth=true) {
+    if (bat_dorsal) {
+        cl     = bat_cap_clear;                          // 0.25mm/side smooth sliding clearance
+        x_out  = body_x_prox;                            // -18.60mm (100% flush w/ pod & rear_gate!)
+        x_stop = bat_dors_stop_x - 0.05;                 // -17.45mm (0.05mm clear of -17.40 stop ledge!)
+        x_in   = bat_cap_x_in;                           // -14.80mm (0.80mm clear of -14.00 PCM!)
+        py0    = bat_dors_y0 + cl;                       // -3.25mm
+        py1    = bat_dors_y1 - cl;                       // +7.25mm
+        pz0    = bat_dors_z0 + cl;                       // -15.35mm (dorsal beam face)
+        pz1    = bat_dors_z1 - cl;                       // -11.25mm (bore-side body top)
+        fl_y1  = bat_dors_out_y1 - 0.20;                 // +8.85mm (0.20mm crisp reveal inside +9.05 wall)
+        fl_z1  = bat_dors_z1 + 0.35;                     // -10.65mm (overlaps 0.35mm onto -11.00 bore rim; r>=10.65>9.50!)
+        sl_z0  = pz0 + bat_cap_beam_t;                   // -14.15mm (1.20mm flexure beam below!)
+        sl_z1  = sl_z0 + bat_cap_slot_h;                 // -13.15mm (1.00mm horizontal flexure/release slot!)
+        root_y = py1 - bat_cap_root_w;                   // +5.85mm (1.40mm solid +Y flexure root!)
+        t_y0   = bat_cap_tooth_y0;                       // -3.00mm
+        t_y1   = t_y0 + bat_cap_tooth_w;                 // -1.50mm (1.50mm wide tooth!)
+        t_pk_z = bat_dors_z0 - bat_cap_tooth_engage;     // -16.00mm (0.40mm catch past -15.60 wall!)
+        t_h    = pz0 - t_pk_z;                           // 0.65mm protrusion from pz0 (-15.35 -> -16.00)
+        t_xc   = bat_cap_win_xc;                         // -15.60mm
+
+        difference() {
+            union() {
+                // 1. Main 3.80mm deep rectangular plug body inside 11.00 x 4.60mm mouth (X=-18.60..-14.80)
+                translate([(x_out + x_in) / 2, (py0 + py1) / 2, (pz0 + pz1) / 2])
+                    cube([x_in - x_out, py1 - py0, pz1 - pz0], center=true);
+
+                // 2. L-shaped flush proximal physical stop flange (X=-18.60..-17.45, 1.15mm thick, flat on Z_print=0!)
+                //    2a. +Y ear stopping against +Y armor wall (+7.20..+8.85, -15.35..-10.65)
+                translate([(x_out + x_stop) / 2, (py1 - 0.05 + fl_y1) / 2, (pz0 + fl_z1) / 2])
+                    cube([x_stop - x_out, fl_y1 - (py1 - 0.05), fl_z1 - pz0], center=true);
+                //    2b. Bore-side stop lip stopping against -11.00 bore floor rim (-3.25..+8.85, -11.30..-10.65)
+                translate([(x_out + x_stop) / 2, (py0 + fl_y1) / 2, (pz1 - 0.05 + fl_z1) / 2])
+                    cube([x_stop - x_out, fl_y1 - py0, fl_z1 - (pz1 - 0.05)], center=true);
+
+                // 3. 45-deg double-ramped detent tooth on dorsal flexure beam (X=-16.35..-14.85, peak -15.70..-15.50!)
+                //    Prints upward along +X at exact 45-deg -> ZERO overhangs >45 deg!
+                if (include_tooth) {
+                    translate([0, t_y0, 0])
+                        rotate([-90, 0, 0])
+                            linear_extrude(height = bat_cap_tooth_w)
+                                polygon(points=[
+                                    [t_xc - 0.10 - t_h, -(pz0 + 0.05)],
+                                    [t_xc - 0.10 - t_h, -pz0],
+                                    [t_xc - 0.10,       -t_pk_z],
+                                    [t_xc + 0.10,       -t_pk_z],
+                                    [t_xc + 0.10 + t_h, -pz0],
+                                    [t_xc + 0.10 + t_h, -(pz0 + 0.05)]
+                                ]);
+                }
+            }
+
+            // A. Full-depth 1.00mm horizontal XY-flexure & fingernail release slot (X=-18.80..-14.60, Yg=-3.50..+5.85!)
+            //    Cuts all the way through -> 0-deg overhang, 100% XY-plane beam lines, built-in tool-free release!
+            translate([(x_out - 0.20 + x_in + 0.20) / 2, (py0 - 0.25 + root_y) / 2, (sl_z0 + sl_z1) / 2])
+                cube([(x_in + 0.20) - (x_out - 0.20), root_y - (py0 - 0.25), sl_z1 - sl_z0], center=true);
+
+            // B. Internal -Y wire-relief cove (X=-16.80..-14.60, Yg=-3.50..-1.20, Zg=-13.30..-11.00)
+            //    Gives BAT+/BAT- red/black wires exiting glob(-3.50,-12.60) generous pinch-free bend room!
+            translate([(-16.80 + (x_in + 0.20)) / 2, (py0 - 0.25 + (-1.20)) / 2, (sl_z1 - 0.15 + pz1 + 0.20) / 2])
+                cube([(x_in + 0.20) - (-16.80), (-1.20) - (py0 - 0.25), (pz1 + 0.20) - (sl_z1 - 0.15)], center=true);
+        }
+    }
+}
+
+module bat_cap(include_tooth=true) {
+    bat_cap_local(include_tooth);
+}
+
+// Flat XY-printable orientation for bat_cap.stl: proximal outer face (X = -18.60) sits FLAT on Z = 0,
+// rising to Z = 3.80mm! Bounding box centered cleanly at X = [-2.35..+3.00], Y = [-6.05..+6.05], Z = [0..3.80]!
+module bat_cap_flat() {
+    if (bat_dorsal) {
+        translate([-13.00, -2.80, 0])
+            rotate([0, -90, 0])
+                translate([-body_x_prox, 0, 0])
+                    bat_cap_local(true);
+    }
 }
 
 // ----------------------------------------------------------------------------
@@ -583,13 +771,10 @@ module thumb_cover_local() {
     union() {
         difference() {
             union() {
-                // 1. Sleek 1.50mm flat-top UNIFIED main cover plate (Y = -11.30..+18.35, Z = 24.20..25.70 -> ZERO step!)
-                hull() {
-                    translate([cov_xc, cover_y_center, z0])
-                        rounded_rect_z(cov_l, cover_total_w, thumb_cover_thick - 0.45, r=1.8);
-                    translate([cov_xc, cover_y_center, z0 + thumb_cover_thick - 0.45])
-                        rounded_rect_z(cov_l - 0.7, cover_total_w - 0.7, 0.45, r=1.4);
-                }
+                // 1. Sleek 1.50mm flat-top UNIFIED main cover plate (Y = -11.30..+18.35, Z = 24.20..25.70)
+                //    v9.3: Crisp bed-flat outer face (removed 0.45mm bevel overhang -> razor-clean upside-down Layer 1!)
+                translate([cov_xc, cover_y_center, z0])
+                    rounded_rect_z(cov_l, cover_total_w, thumb_cover_thick, r=1.6);
 
                 // 2. 4x Ultra-Chunky Continuous-Web Bayonet L-Lugs (10-15x fracture resistance, ZERO Z-flex!)
                 for (sy = [-1, 1]) {
@@ -612,11 +797,9 @@ module thumb_cover_local() {
                 }
             }
 
-            // 1. Circular phi16.4mm through-aperture for ADA-2765 fixed phi11.8mm cap (+/-2.0mm 360-deg sweep & 2.0mm slide!)
+            // 1. Circular phi16.4mm through-aperture for ADA-2765 fixed phi11.8mm cap (crisp bed-flat edge, 0 bottom overhang!)
             translate([joy_x_center, 0, z0 - 0.5])
                 cylinder(d=joy_aperture_d, h=thumb_cover_thick + 1.5, $fn=48);
-            translate([joy_x_center, 0, z0 + thumb_cover_thick - 0.45])
-                cylinder(d1=joy_aperture_d, d2=joy_aperture_d + 0.9, h=0.60, $fn=48);
 
             // 2. Full-Width Open-Edge Split Mouse Paddles & Living Hinges (100% support-free!)
             // 2a. Center mouse-button split running all the way out the front edge (X=+10.05..+16.40, Y=-0.55..+0.55 -> 1.10mm!)
@@ -656,8 +839,8 @@ module thumb_cover_local() {
                     cube([1.20, 10.20 - 1.20, 0.50], center=true);
             }
 
-            // 2e-L & 2g-L (+Y Left-Click): Full-width paddle (+0.55..+18.35) w/ 3rd anti-twist living hinge (+12.65..+13.85)!
-            if (bat_enable) {
+            // 2e-L & 2g-L (+Y Left-Click): Symmetric twin-strap paddle in v10.0 (3rd strap only when bat_palmar!)
+            if (bat_palmar) {
                 // Transverse split segment A freeing Lug D bridge (+5.50..+12.65, X=+9.20..+10.05 -> leaves Strap 3 intact!)
                 translate([(9.20 + pad_x0) / 2, (s2_y1 + s3_y0) / 2, z0 + thumb_cover_thick / 2])
                     cube([(pad_x0 - 9.20) + 0.04, s3_y0 - s2_y1, thumb_cover_thick + 3.0], center=true);

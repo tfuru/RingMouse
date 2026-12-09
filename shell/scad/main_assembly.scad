@@ -17,10 +17,12 @@ cutaway  = 0;
 col_base = [0.22, 0.24, 0.27];
 col_gate = [0.26, 0.44, 0.56];
 col_lid  = [0.34, 0.37, 0.42];
+col_cap  = [0.22, 0.54, 0.44];
 
 module ringmouse_unit(ex=0) {
     off_xiao  = ex ? -16 : 0;   // Slide XIAO out -X
-    off_bat   = ex ? -20 : 0;   // Slide 401025 LiPo out -X from armored +Y tunnel
+    off_bat   = ex ? -18 : 0;   // Slide 401025 LiPo out -X from dorsal-ulnar armored tunnel
+    off_cap   = ex ? -32 : 0;   // Pull dedicated XY-flex snap bat_cap straight out -X
     off_joy   = ex ?   9 : 0;   // Lift ADA-2765 + Tact outward along +Z_local
     off_gate  = ex ?  22 : 0;   // Lift XY-printed detent rear_gate straight out of vertical grooves
     off_thumb = ex ?  28 : 0;   // Lift rigid bayonet thumb_cover outward (shifted -2mm to show drop-and-slide!)
@@ -33,6 +35,10 @@ module ringmouse_unit(ex=0) {
     }
 
     color(col_base) base_c_ring();
+
+    color(col_cap)
+        translate([off_cap, 0, 0])
+            bat_cap(true);
 
     color(col_gate)
         rotate([thumb_angle_deg, 0, 0])
@@ -96,6 +102,12 @@ if (cutaway == 1) {
     difference() {
         render_scene();
         translate([7.90 + 30, 0, 0]) cube([60, 90, 90], center=true);
+    }
+} else if (cutaway == 10) {
+    // YZ Cross-section through X=-15.60mm: bat_cap 45-deg detent tooth locked in dorsal window + -X open wire tunnel!
+    difference() {
+        render_scene();
+        translate([bat_cap_win_xc + 30, 0, 0]) cube([60, 90, 90], center=true);
     }
 } else {
     render_scene();

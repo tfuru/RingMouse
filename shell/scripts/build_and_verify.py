@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-RingMouse Shell v9.0 (401025 70mAh LiPo Internalized + 0.8mm FR4 PCB + Zero-Flex Bayonet + Extended Flush Rear Gate)
-Build, 16-Point Static & Multi-Dynamic Slide/Drop-In/Interlock/Battery Verification,
-12-View Rendering & Modular/Single-Plate 3-Part STL Export.
+RingMouse Shell v10.0 (Dorsal-Ulnar Armored 401025 LiPo + Slim 23.80mm Symmetric Pod + XY-Flex Snap Bat Cap)
+Build, 18-Point Static & Multi-Dynamic Slide/Drop-In/Interlock/Battery/BatCap Verification,
+14-View Rendering & Modular/Single-Plate 4-Part STL Export.
 """
 
 import os
@@ -33,15 +33,17 @@ def check_interferences() -> bool:
         (5, "mock_xiao         ∩ hardware_mock_upper (0.8mm PCB + ADA-2765 + pins + Tact)"),
         (6, "DYNAMIC SWEEP: mock_xiao (-X slide-in/out) ∩ base_c_ring"),
         (7, "DYNAMIC SWEEP: rear_gate (+Z_local groove slide) ∩ (base_c_ring ∪ hardware)"),
-        (8, "print_plate_c_ring stacked 3-part kit pairwise (L0/L1/L2)"),
-        (9, "ring_vent_cutouts ∩ electronics_keepout (8 dual-side vents wall safety)"),
+        (8, "print_plate_c_ring stacked 4-part kit pairwise (L0/L1/L2_gate/L2_bat_cap)"),
+        (9, "ring_vent_cutouts ∩ electronics_keepout (palmar 4-vent wall safety)"),
         (10, "DYNAMIC DROP-IN: thumb_cover at dx=-2.0mm (dz=0..12mm) ∩ (base ∪ hardware)"),
         (11, "DYNAMIC SLIDE-LOCK: thumb_cover (dx=-2.0..0.0mm) ∩ (base ∪ hardware)"),
         (12, "DYNAMIC FINAL LOCK: rear_gate drop (dz=0..12mm) w/ locked thumb_cover"),
         (13, "DYNAMIC PCB+XIAO STACK SLIDE-IN (-X one-piece module) ∩ base_c_ring"),
-        (14, "LiPo 401025 (+PCM) ∩ (base_c_ring ∪ thumb_cover ∪ rear_gate ∪ electronics)"),
-        (15, "DYNAMIC SWEEP: LiPo 401025 (-X slide-in/out) ∩ base_c_ring"),
-        (16, "DYNAMIC FINAL LOCK: extended rear_gate drop w/ thumb_cover + LiPo 401025 installed"),
+        (14, "LiPo 401025 (+PCM) ∩ (base_c_ring ∪ thumb_cover ∪ rear_gate ∪ bat_cap ∪ electronics)"),
+        (15, "DYNAMIC SWEEP: dorsal LiPo 401025 (-X slide-in/out) ∩ base_c_ring"),
+        (16, "DYNAMIC FINAL LOCK: rear_gate drop w/ thumb_cover + bat_cap + LiPo 401025 installed"),
+        (17, "bat_cap (detent tooth engaged) ∩ (base_c_ring ∪ thumb_cover ∪ rear_gate ∪ LiPo ∪ electronics)"),
+        (18, "DYNAMIC SWEEP: bat_cap (-X axial snap insertion) ∩ (base_c_ring ∪ LiPo ∪ rear_gate)"),
     ]
     scad_file = os.path.join(SCAD_DIR, "interference_check.scad")
     all_pass = True
@@ -124,7 +126,9 @@ def render_views():
          "98,4,-4,-3.0,-6,-3", "1200,900"),
         ("cutaway_mic_slit.png", asm_scad, ["explode=0", "cutaway=9"],
          "98,4,-4,7.90,-6,-3", "1200,900"),
-        # Single-Plate 3-Part Flat-Base Runner Print Kit (L0 base + L1 flat bayonet thumb_cover + L2 flat XY rear_gate!)
+        ("cutaway_bat_cap_wire.png", asm_scad, ["explode=0", "cutaway=10"],
+         "98,4,-4,-15.60,-6,-3", "1200,900"),
+        # Single-Plate 4-Part Flat-Base Runner Print Kit (L0 base + L1 flat thumb_cover + L2 rear_gate & bat_cap!)
         ("print_plate_c_ring.png", plate_scad, [],
          "126,104,92,-2,-6,25", "1100,950"),
     ]
@@ -162,7 +166,7 @@ def export_stls():
         if os.path.exists(p):
             os.remove(p)
 
-    print("\n=== Exporting Ultra-Robust v9.2 Flush-Unibody + Mic-Slit FDM Printable STLs (3 Parts + 1 Single-Plate Kit) ===")
+    print("\n=== Exporting Ultra-Robust v10.0 Dorsal-Ulnar LiPo FDM Printable STLs (4 Parts + 1 Single-Plate Kit) ===")
     exports = [
         ("base_c_ring.stl", os.path.join(SCAD_DIR, "mount_c_ring.scad"), []),
         ("print_plate_c_ring.stl", os.path.join(SCAD_DIR, "print_plate.scad"), []),
@@ -172,6 +176,7 @@ def export_stls():
         part_wrappers = {
             "thumb_cover.stl": "thumb_cover_local();",
             "rear_gate.stl": "rear_gate_flat();",
+            "bat_cap.stl": "bat_cap_flat();",
         }
         for stl_name, call in part_wrappers.items():
             wpath = os.path.join(tmpdir, stl_name.replace(".stl", ".scad"))
@@ -196,7 +201,7 @@ def export_stls():
 
 
 def main():
-    print("=== Step 1: Generating OpenSCAD v9.2 Flush-Unibody + Dorsal Mic Slit + Real Sense Plus sources ===")
+    print("=== Step 1: Generating OpenSCAD v10.0 Dorsal-Ulnar LiPo + Slim Symmetric Pod + XY-Flex Bat Cap sources ===")
     generate_scad.write_all()
 
     ok = check_interferences()
@@ -206,7 +211,7 @@ def main():
         sys.exit(1)
 
     export_stls()
-    print("\n=== ALL v9.2 16 CHECKS, 13 RENDERS, AND STL EXPORTS SUCCEEDED! ===")
+    print("\n=== ALL v10.0 18 CHECKS, 14 RENDERS, AND 5 STL EXPORTS SUCCEEDED! ===")
 
 
 if __name__ == "__main__":

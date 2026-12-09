@@ -167,20 +167,31 @@ module mock_tact_switches() {
     }
 }
 
-// XL 401025 (3.7V / 70mAh) LiPo pouch cell + yellow Kapton PCM mockup inside +Y_local armored tunnel!
+// XL 401025 (3.7V / 70mAh) LiPo pouch cell + yellow Kapton PCM mockup!
 // Nominal foil body: 4.00 x 10.00 x 25.00 mm (X=-11.00..+14.00) + 3.00 mm PCM tab (X=-14.00..-11.00) = 28.00 mm total!
 module mock_lipo_401025() {
-    if (bat_enable) {
+    if (bat_dorsal) {
+        yc  = (bat_dors_y0 + bat_dors_y1) / 2;      // +2.00mm (0.50mm clear per side inside 11.00mm cavity!)
+        zc  = (bat_dors_z0 + bat_dors_z1) / 2;      // -13.30mm (0.30mm clear top/bot inside 4.60mm cavity!)
+        x_d = bat_cav_x1 - 0.30;                    // +14.00mm (0.30mm clear of distal wall)
+        x_p = x_d - bat_len;                        // -11.00mm (25.00mm silver foil body)
+        // 1. Silver aluminum-laminate LiPo pouch cell (25.00 x 10.00 x 4.00 mm in global X, Y, Z)
+        color([0.76, 0.78, 0.82])
+            translate([(x_p + x_d) / 2, yc, zc])
+                cube([bat_len, bat_width, bat_thick], center=true);
+        // 2. Yellow Kapton-wrapped PCM protection board at proximal -X end (3.00 x 9.60 x 2.80 mm -> X=-14.00..-11.00)
+        color([0.85, 0.62, 0.08])
+            translate([x_p - bat_pcm_len / 2, yc, zc])
+                cube([bat_pcm_len, bat_width - 0.40, 2.80], center=true);
+    } else if (bat_palmar) {
         thumb_frame() {
-            yc   = (bat_cav_y0 + bat_cav_y1) / 2;   // +14.20mm (0.30mm clear per side inside 4.60mm cavity!)
-            zc   = (bat_cav_z0 + bat_cav_z1) / 2;   // 15.30mm  (0.50mm clear top/bot inside 11.00mm cavity!)
-            x_d  = bat_cav_x1 - 0.30;               // +14.00mm (0.30mm clear of distal wall)
-            x_p  = x_d - bat_len;                   // -11.00mm (25.00mm silver foil body)
-            // 1. Silver aluminum-laminate LiPo pouch cell (4.00 x 10.00 x 25.00 mm)
+            yc   = (bat_cav_y0 + bat_cav_y1) / 2;   // +14.20mm
+            zc   = (bat_cav_z0 + bat_cav_z1) / 2;   // 15.90mm
+            x_d  = bat_cav_x1 - 0.30;               // +14.00mm
+            x_p  = x_d - bat_len;                   // -11.00mm
             color([0.76, 0.78, 0.82])
                 translate([(x_p + x_d) / 2, yc, zc])
                     cube([bat_len, bat_thick, bat_width], center=true);
-            // 2. Yellow Kapton-wrapped PCM protection board at proximal -X end (2.80 x 9.60 x 3.00 mm -> X=-14.00..-11.00)
             color([0.85, 0.62, 0.08])
                 translate([x_p - bat_pcm_len / 2, bat_cav_y0 + 1.60, zc])
                     cube([bat_pcm_len, 2.80, bat_width - 0.40], center=true);
