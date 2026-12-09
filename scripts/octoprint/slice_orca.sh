@@ -181,7 +181,7 @@ slice_single_stl() {
     fi
 }
 
-echo "=== RingMouse v8.2 / Longer Cube 2 向けスライス設定: ${QUALITY_LABEL} ==="
+echo "=== RingMouse v9.2 / Longer Cube 2 向けスライス設定: ${QUALITY_LABEL} ==="
 
 # 特定パーツが指定された場合
 if [ ${#TARGET_PARTS[@]} -gt 0 ] && [ "${TARGET_PARTS[0]}" != "all" ] && [ "${TARGET_PARTS[0]}" != "plates" ]; then

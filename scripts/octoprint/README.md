@@ -1,4 +1,4 @@
-### 3Dプリント・スライス・OctoPrint 連携（RingMouse v8.2 / Longer Cube 2）
+### 3Dプリント・スライス・OctoPrint 連携（RingMouse v9.2 / Longer Cube 2）
 
 Longer Cube 2（0.4mm ノズル・Generic PLA・非加熱ベッド・終了時ベッド手前送り出し＆Z60 退避付）向けの OrcaSlicer 2.5.3+ プロファイル（`scripts/octoprint/profiles/orca/`）および OctoPrint CLI 連携ツールを備えています。  
 リポジトリルート（`RingMouse/`）からそのまま実行できます。
