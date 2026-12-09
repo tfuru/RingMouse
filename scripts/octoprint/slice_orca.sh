@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# slice_orca.sh - OrcaSlicer (2.5.3+) を用いた RingMouse v6 3Dプリントパーツのスライス・G-code生成スクリプト
+# slice_orca.sh - OrcaSlicer (2.5.3+) を用いた RingMouse v10.0 3Dプリントパーツのスライス・G-code生成スクリプト
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -181,7 +181,7 @@ slice_single_stl() {
     fi
 }
 
-echo "=== RingMouse v9.2 / Longer Cube 2 向けスライス設定: ${QUALITY_LABEL} ==="
+echo "=== RingMouse v10.0 / Longer Cube 2 向けスライス設定: ${QUALITY_LABEL} ==="
 
 # 特定パーツが指定された場合
 if [ ${#TARGET_PARTS[@]} -gt 0 ] && [ "${TARGET_PARTS[0]}" != "all" ] && [ "${TARGET_PARTS[0]}" != "plates" ]; then
@@ -202,7 +202,7 @@ if [ ${#TARGET_PARTS[@]} -gt 0 ] && [ "${TARGET_PARTS[0]}" != "all" ] && [ "${TA
     exit 0
 fi
 
-# 一括スライス対象（v8.2 3パーツ構成: --plates は 1 プレート 3 パーツキット 1 種、--all は全 4 種）
+# 一括スライス対象（v10.0 4パーツ構成: --plates は 1 プレート 4 パーツキット 1 種、--all は全 5 種）
 if [ "${TARGET_PARTS[0]}" = "plates" ]; then
     PARTS=(
         "print_plate_c_ring.stl"
@@ -213,6 +213,7 @@ else
         "base_c_ring.stl"
         "thumb_cover.stl"
         "rear_gate.stl"
+        "bat_cap.stl"
     )
 fi
 
