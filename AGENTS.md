@@ -5,6 +5,30 @@ EasyEDA Pro APIスキルを使用して回路設計・基板設計を行う場�
 ### 共通原則
 - **状態チェック**: 何らかの操作を行う前に、必ず `eda.dmt_Project.getCurrentProjectInfo()` を実行し、現在開いているプロジェクトの有無と名前を確認すること。
 - **キャッシュの利用**: 部品の検索結果（UUIDなど）や中間データは、ワークスペースのローカルキャッシュ（`board/circuit/parts_cache.json`,`board/circuit/scripts` 等）に保存し、再実行時に無駄なAPI呼び出しやライブラリ検索が発生しないようにすること。
+- **`gemini-api` CLI の活用（基板設計支援プロトコル）**:
+  - 回路・基板設計におけるデータシート解析、代替部品調査、回路・レイアウトのマルチモーダルレビュー、および製造前チェックには、Google AI Studio 公式 CLI である **`gemini-api`**（参照: https://aistudio.google.com/docs/cli ）を積極的に活用すること。
+  - **認証確認とセキュリティ**:
+    - 実行前に必ず `gemini-api whoami` で認証状態を確認すること。`.env` や `.env.key` には絶対にアクセスしないこと。
+    - 認証エラー（終了コード `3` / `API_KEY_INVALID` 等）が発生した場合、エージェント側で `gemini-api configure` の実行やリトライを行わず、直ちに処理を停止してユーザーへ Google AI Studio での API キー再設定（`GEMINI_API_KEY` または `gemini-api configure`）を依頼すること。
+  - **事前検証（`--dry-run`）・非対話実行・モデル使い分け**:
+    - 生成・解析・エージェント実行前には原則 `--dry-run`（必要に応じて `-o json` 併用）でリクエスト内容を検証し、意図しない API コスト消費を避けること。
+    - エージェントからの呼び出し時は `--no-interactive --agent-mode`（または `-o json --jq '<expr>'`）を付与すること。
+    - **モデル選定基準**:
+      - 軽量なテキスト抽出・既存仕様書解析：`gemini-3.8-flash`（`--model gemini-3.8-flash`）
+      - データシート PDF 寸法抽出・回路／PCB 画像レビュー：既定の `gemini-4-hydrogen`（高度な推論が必要な場合のみ `gemini-4-carbon` 等）
+      - 部品互換性・RF／電源設計等の詳細調査：マネージドエージェント `deep-research-preview-04-2026`（`gemini-api agent run "<query>" --agent deep-research-preview-04-2026 --background` ＋ `gemini-api agent status <id>`）
+  - **ファイル入力上限と Files API**:
+    - `-i`（`--input`）でのインライン送信上限はリクエスト全体 20 MB 未満（元ファイル約 14 MB）。超過する PDF や画像は事前に `gemini-api files upload <path> --wait` でアップロードし、返却された `files/<id>` を `-i` に渡すこと。
+  - **継続対話とキャッシュ**: 同一設計の連続レビューには `--previous-interaction-id <id>` を使用し、抽出した寸法・ピン配列などの結論は `board/circuit/` 配下のキャッシュや仕様書に保存して重複呼び出しを防ぐこと。
+
+### フェーズ別の `gemini-api` 活用ポイント
+- **フェーズ 1（部品選定・データシート解析・回路レビュー）**:
+  1. `board/scripts/jlcpcb.py info <C番号> --download-datasheet` 等で取得したデータシート PDF（`board/circuit/datasheets/*.pdf`）を `gemini-api analyze -i <pdf> "<抽出指示>" --no-interactive --agent-mode` で解析し、推奨フットプリント寸法（パッド座標・ピッチ・穴径・NPTH・外形公差）・ピン配列・電気定格を正確に抽出して、カスタムフットプリント作成および `board/circuit/README.md` との整合確認を行う。
+  2. 在庫不足時の代替部品比較や充電・RF 設計の妥当性確認が必要な場合は、`gemini-api agent run ... --agent deep-research-preview-04-2026 --background` で根拠付き調査を行う。
+  3. 回路図完成後（PCB 同期前）に、仕様書・ネット一覧・回路図画像を `gemini-api analyze` / `gemini-api generate --stream=false` へ入力し、ピン番号・極性・プルアップ／デカップリング・未接続ネットの抜け漏れをクロスレビューする。
+- **フェーズ 2（PCB レイアウト視覚検証・製造前最終監査）**:
+  1. EasyEDA Pro の PCB Top / Bottom / 3D ビュー画像とケース側断面図（`shell/renders/*.png` 等）を `gemini-api analyze -i <pcb.png> -i <case.png> ...` へ複数入力し、アンテナ禁止領域への銅箔侵入、シルクのパッド重なり、部品間クリアランス、ケースとの物理整合性を視覚的にクロスチェックする。
+  2. `eda.pcb_Drc.check()` 通過後、BOM・座標表・デザインルール適合性を `gemini-api generate --stream=false` で最終監査してからガーバー／BOM／CPL を出力する。
 
 ### フェーズ 1: 回路設計 (Schematic Design)
 1. **プロジェクト管理**:
@@ -37,6 +61,10 @@ EasyEDA Pro APIスキルを使用して回路設計・基板設計を行う場�
    - 部品のフットプリントを仕様書で指定された基準座標、あるいは論理的に適切な位置（コネクタは基板端、パスコンはICピン近傍など）に配置する。
 4. **配線ルールの適用と配線 (Routing)**:
    - 指定されたデザインルール（線幅、クリアランス）を設定する。
+   - **配線曲げ角度の標準化（45° / 135° 曲げの原則）**:
+     - 信号線・電源線・明示的な GND 配線のいずれにおいても、**直角（90°）および鋭角（< 90°）の折り曲げは原則禁止**とし、**標準として 45°（内角 135°）曲げ**（水平・垂直・45° 斜め線分の組み合わせ）で配線すること。これにより高周波ノイズ・インピーダンス不連続・反射の低減および基板製造時のエッチング液溜まり（アシッドトラップ）によるエッチング不良を防止する。
+     - T 字分岐が必要な場合も、分岐部の内角が直角や鋭角にならないよう 45° 面取り（マイター／Y 字分岐）を施すこと。
+     - スクリプトで配線を自動生成する場合は、全トレースの隣接セグメント角度を自動検査し、90° 曲げや鋭角曲げが残存していないことを検証すること。
    - 電源、GND、各種信号線で推奨される太さを守り、片面または両面（Bottom層優先など）で配線を行う。
      - **信号線 (Signal Traces)**: 標準 `0.2 mm` (最小 `0.15 mm`)
      - **電源線 (Power Traces: VCC, 3.3V, 5V, V_BATT 等)**: 標準 `0.6 mm` 以上 (最小 `0.5 mm`。1A の通電容量を担保するため、主要電源経路は `0.6 mm` を厳守すること。目安として 1A あたり 0.6mm とする)
