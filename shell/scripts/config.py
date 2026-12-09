@@ -103,18 +103,28 @@ class RingMouseConfig:
     bat_cap_win_hs: float = 0.45      # Straight half-length in X (0.90mm straight -> 0.20mm X clearance to tooth!)
     bat_wire_pass_x1: float = -13.50  # Proximal -X open wire-pass groove end (X=-18.60..-13.50 -> 0-deg overhang!)
 
-    # --- Upper Layer Carrier PCB (Option A: 26.20 x 19.20 x 0.80 mm 2-layer FR4, board/circuit/README.md!) ---
-    pcb_enable: bool = True           # Upper FR4 carrier PCB mode (VR1 + SW2/SW3 + J1 + C1..C3 on one 0.80mm board!)
-    pcb_thick: float = 0.80           # Standard JLCPCB 0.80mm 2-layer FR4 (Z_local = 16.95..17.75mm)
-    pcb_x0: float = -12.50            # Proximal PCB edge (1.65mm clear of rear_gate -14.15mm)
+    # --- v11.0 MAC8 Conthrough XB-3-3.5 Removable 2-Board Stack + 0.80mm ENIG Adapter Rails ---
+    conthrough_enable: bool = True    # Enable v11.0 Conthrough XB-3-3.5 stack (+0.70mm pod lift, bat_cap UNCHANGED!)
+    xiao_rail_h: float = 0.80         # Board2 XIAO_ENIG_RAIL thickness (0.80mm ENIG FR4, phi0.85mm holes)
+    xiao_rail_len: float = 18.00      # ENIG rail length along X (X_shell = -11.60..+6.40, clears distal hold-down +6.65!)
+    xiao_rail_wid: float = 2.22       # ENIG rail width across Y_local (Y = +/-6.68..+/-8.90, clears RF shield/mic/ant!)
+    conthrough_h: float = 3.50        # MAC8 XB-3-3.5 spacer height between ENIG rail top (14.10) & PCB1 bot (17.60)
+    conthrough_pin_drop: float = 0.60 # Spring pin tip protrusion below XIAO PCB bottom (3.00 - 0.80 - 1.60 = 0.60mm!)
+    conthrough_trough_z0: float = 10.70  # Pin-tip clearance groove floor (+0.40mm below 11.10 tips; bore wall = 3.08mm!)
+    conthrough_trough_w: float = 2.00    # Pin-tip clearance groove width centered on Y = +/-7.62mm (+/-6.62..+/-8.62mm)
+
+    # --- Upper Layer Carrier PCB (v11.0: 26.60 x 19.20 x 0.80 mm 2-layer ENIG FR4, board/circuit/README.md!) ---
+    pcb_enable: bool = True           # Upper FR4 carrier PCB mode (VR1 + SW2/SW3 + U_XIAO + J_EXT + C1..C3 on Top!)
+    pcb_thick: float = 0.80           # Standard JLCPCB 0.80mm 2-layer ENIG FR4 (Z_local = 17.60..18.40mm)
+    pcb_x0: float = -12.90            # Proximal PCB edge (1.25mm clear of rear_gate -14.15mm; +0.40mm for VR1 shift!)
     pcb_x1: float = 13.70             # Distal PCB edge (0.20mm play inside +13.90mm cavity -> 1.90mm solid distal wall!)
     pcb_y0: float = -10.10            # Dorsal PCB edge (accommodates VR1 -Y pins at -9.00mm inside -10.35mm side slot!)
     pcb_y1: float = 9.10              # Palmar PCB edge (0.30mm clear inside +9.40mm wall)
-    pcb_slot_z0: float = 16.80        # -Y_local PCB slide-in slot floor (+0.50mm synced w/ xiao_floor_lift!)
-    pcb_slot_z1: float = 17.90        # -Y_local PCB slide-in slot ceiling (1.10mm tall; 1.50mm solid wall to 19.40mm lug groove!)
-    pcb_pin_trough_z0: float = 15.80  # -Y_local VR1 thru-hole solder clearance trough floor (1.70mm solid ledge below!)
-    pcb_pin_drop_h: float = 0.80      # Trimmed thru-hole solder lead protrusion below FR4 PCB (Z = 15.65..16.45mm)
-    pcb_anvil_x0: float = 10.10       # Full-width solid PCB support anvil under SW2/SW3 (X=+10.10..+13.90, Z=11.00..16.40!)
+    pcb_slot_z0: float = 17.50        # -Y_local PCB slide-in slot floor (+0.70mm synced w/ v11.0 Conthrough stack!)
+    pcb_slot_z1: float = 18.60        # -Y_local PCB slide-in slot ceiling (1.10mm tall; 1.50mm solid wall to 20.10mm lug groove!)
+    pcb_pin_trough_z0: float = 16.50  # -Y_local VR1 thru-hole solder clearance trough floor (+0.70mm synced!)
+    pcb_pin_drop_h: float = 0.80      # Trimmed thru-hole solder lead protrusion below FR4 PCB (Z = 16.85..17.65mm)
+    pcb_anvil_x0: float = 10.10       # Full-width solid PCB support anvil under SW2/SW3 (X=+10.10..+13.90, Z=11.50..17.60!)
 
     # --- Upper Layer: Switch Science Mini Analog Joystick (Adafruit ADA-2765: Official JOYSTICK_ANALOG_MINITHM) ---
     joy_len: float = 17.95            # Official P2765.jpg outer dimension across metal clips (along X)
@@ -131,7 +141,7 @@ class RingMouseConfig:
     joy_cap_d: float = 11.80          # Fixed textured thumb cap diameter (sweeps phi15.8mm at +/-2.0mm stroke)
     joy_cap_h: float = 1.30           # Textured cap thickness
     joy_slide_stroke: float = 2.00    # Planar parallel slide travel (+/-2.0mm in 360 deg!)
-    joy_x_center: float = -3.45       # Bezel X=-12.425..+5.525 (PCB X_pcb=9.05, Y_pcb=10.10; BLE antenna 100% open!)
+    joy_x_center: float = -3.85       # v11.0 -0.40mm shift -> >=0.210mm XIAO pad clr & 1.60mm cover prox rim!
     thumb_cover_thick: float = 1.50   # Flat outer face, AGENTS.md >=1.50mm pure wall thickness!
 
     # --- Upper Layer Distal: Tactile Switches x2 (SKRPABE010, SMD on 0.80mm FR4 PCB Top!) ---
@@ -139,33 +149,33 @@ class RingMouseConfig:
     tact_y_dim: float = 4.2
     tact_body_h: float = 1.8
     tact_act_h: float = 0.7
-    tact_x_pos: float = 11.65         # Body X=+10.05..+13.25 (PCB X_pcb=24.15; supported by solid anvil X=+10.10..+13.90!)
+    tact_x_pos: float = 11.65         # Body X=+10.05..+13.25 (PCB X_pcb=24.55; supported by solid anvil X=+10.10..+13.90!)
     tact_y_offset: float = 4.80       # +4.80 (SW2 Left Click, palmar) / -4.80 (SW3 Right Click, dorsal)
 
-    # --- v8.4 Ultra-Chunky 4-Point Rigid Bayonet Slide Lock (Continuous Longitudinal Webs + 0.35-0.45mm Clearances!) ---
+    # --- v8.4 Ultra-Chunky 4-Point Rigid Bayonet Slide Lock (+0.70mm synced for v11.0 Conthrough stack!) ---
     lid_slide_stroke: float = 2.00    # Drop thumb_cover vertically at dx=-2.00mm (0.30mm cap margin!), slide +2.00mm -> LOCK!
     bayonet_groove_depth: float = 0.95  # Internal L-groove depth (Y=+/-9.40..+/-10.35 -> 1.55mm solid unbroken outer wall!)
     bayonet_stem_thick: float = 2.00  # Ultra-chunky 2.00mm solid stem (5 extrusion lines wide, Y=+/-7.05..+/-9.05!)
     bayonet_stem_y_out: float = 9.05  # 0.35mm smooth sliding clearance inside +/-9.40mm base wall (zero binding!)
     bayonet_foot_y_out: float = 9.95  # 0.40mm clear of +/-10.35 groove floor (+0.55mm solid mechanical catch!)
-    bayonet_foot_z0: float = 19.90    # Bottom of bayonet foot (groove floor 19.40 -> 1.50mm solid rib above 17.90mm PCB slot!)
-    bayonet_foot_z1: float = 21.10    # Top of vertical catch face (1.20mm shear height; 45-deg ramp up to Z=22.00 at Y=9.05!)
-    bayonet_prox_x0: float = -13.65   # Proximal chunky lug pair (2.10mm long, fused into 4.00mm continuous longitudinal web!)
-    bayonet_prox_x1: float = -11.55
+    bayonet_foot_z0: float = 20.60    # Bottom of bayonet foot (groove floor 20.10 -> 1.50mm solid rib above 18.60mm PCB slot!)
+    bayonet_foot_z1: float = 21.80    # Top of vertical catch face (1.20mm shear height; 45-deg ramp up to Z=22.70 at Y=9.05!)
+    bayonet_prox_x0: float = -13.65   # Proximal chunky lug pair (1.85mm long, fused into 3.60mm continuous longitudinal web!)
+    bayonet_prox_x1: float = -11.80   # Shifted -0.25mm cleanly clear of v11.0 -0.40mm shifted VR1 chamfer (+0.175mm!)
     bayonet_dist_x0: float = 6.60     # Distal chunky lug pair (2.50mm long, fused into 6.35mm continuous longitudinal web!)
     bayonet_dist_x1: float = 9.10
 
-    # --- v9.0 Extended Flush-Unibody XY-Printed Interlocking Rear Gate (rear_gate.stl) ---
+    # --- v11.0 Flush-Unibody XY-Printed Interlocking Rear Gate (+0.70mm synced top, USB-C UNCHANGED!) ---
     gate_x_front: float = -16.35      # Groove front face (0.30mm inside -16.65 groove wall; backed by 1.95mm lip -18.60..-16.65!)
     gate_thick: float = 2.20          # Groove plate thickness (X=-16.35..-14.15; 0.50mm clear of thumb_cover -13.65!)
     gate_groove_depth: float = 0.95   # Matches bayonet_groove_depth (Y=-10.35 -> 1.55mm pure outer wall to -11.90!)
     gate_z_bot: float = 11.70         # Bottom of rear_gate legs (0.20mm above 11.50mm floor; strictly above 11.55mm wire channel!)
-    gate_z_top: float = 25.70         # 100% FLUSH with v9.0 thumb_outer_r (25.70mm) -> zero height step!
-    gate_usbc_boot_z1: float = 18.70  # Enlarged outer plug-boot height (7.40mm tall; leaves 7.00mm solid XY upper bridge!)
+    gate_z_top: float = 26.40         # 100% FLUSH with v11.0 thumb_outer_r (26.40mm) -> zero height step!
+    gate_usbc_boot_z1: float = 18.70  # Enlarged outer plug-boot height (7.40mm tall; leaves 7.70mm solid XY upper bridge!)
     gate_flush_boot_w: float = 12.80  # Outer flush back-panel plug-boot width (1.50mm walls beside -7.90 slot!)
-    gate_detent_engage: float = 0.38  # XY spring-arm detent catch past groove wall (L=7.85/-Y & 7.25/+Y -> <=1.41% strain!)
-    gate_detent_z0: float = 21.10     # -Y 45-deg diamond detent window bottom on base_c_ring (+0.50mm synced!)
-    gate_detent_z1: float = 22.40     # -Y 45-deg diamond detent window top (leaves 1.60mm solid top rim bridge 22.40..24.00!)
+    gate_detent_engage: float = 0.38  # XY spring-arm detent catch past groove wall (L=8.55mm -> <=1.05% strain!)
+    gate_detent_z0: float = 21.80     # -Y/+Y 45-deg diamond detent window bottom on base_c_ring (+0.70mm synced!)
+    gate_detent_z1: float = 23.10     # -Y/+Y 45-deg diamond detent window top (leaves 1.60mm solid top rim bridge 23.10..24.70!)
 
     # --- Unified Dual-Ventilated C-Ring Mount (Palmar + Dorsal 45-deg Pointed-Hex Cutouts) ---
     c_ring_wall: float = 2.0          # Smooth bare 2.0mm ring wall (+11.50mm outer radius on BOTH palm & back!)
@@ -202,13 +212,17 @@ class RingMouseConfig:
         xiao_in_w = self.xiao_wid + 2 * self.xiao_slide_clear  # 18.80 (+0.50mm/side FDM slide play!)
         xiao_ledge_z0 = xiao_floor_r + self.xiao_wing_slot_h   # 14.10
 
-        # Upper 0.80mm FR4 PCB + ADA-2765 + Tact bay (PCB sits on Z = 16.90..17.70mm!)
-        thumb_floor_r = xiao_ledge_z0 + self.xiao_ledge_thick  # 16.90 (+0.40mm clear above 16.50mm real USB-C!)
-        pcb_top_r = thumb_floor_r + (self.pcb_thick if self.pcb_enable else 0.0)  # 17.70
+        # Upper 0.80mm ENIG FR4 PCB + ADA-2765 + Tact bay (v11.0 Conthrough: 11.70 + 1.60 + 0.80 + 3.50 = 17.60mm!)
+        thumb_floor_r = (
+            (xiao_floor_r + 0.20) + self.xiao_pcb_h + self.xiao_rail_h + self.conthrough_h
+            if self.conthrough_enable
+            else (xiao_ledge_z0 + self.xiao_ledge_thick)
+        )  # 17.60mm (+1.10mm clear above 16.50mm USB-C, +1.90mm clear above 15.70mm RF shield!)
+        pcb_top_r = thumb_floor_r + (self.pcb_thick if self.pcb_enable else 0.0)  # 18.40
         thumb_pocket_h = 7.10 if self.pcb_enable else (self.joy_body_h + self.joy_skirt_h + 0.30)  # 7.10
-        thumb_split_r = thumb_floor_r + thumb_pocket_h         # 24.00
-        thumb_cover_z0 = thumb_split_r + 0.20                  # 24.20 (+0.62mm above 23.58mm ADA-2765 dust skirt!)
-        thumb_outer_r = thumb_cover_z0 + self.thumb_cover_thick # 25.70 (thumb_cover.stl shape IDENTICAL to v8.4!)
+        thumb_split_r = thumb_floor_r + thumb_pocket_h         # 24.70 (+0.70mm)
+        thumb_cover_z0 = thumb_split_r + 0.20                  # 24.90 (+0.62mm above 24.28mm ADA-2765 dust skirt!)
+        thumb_outer_r = thumb_cover_z0 + self.thumb_cover_thick # 26.40 (+0.70mm)
         tact_floor_r = pcb_top_r if self.pcb_enable else (
             thumb_cover_z0 - 0.10 - 0.15 - (self.tact_body_h + self.tact_act_h)
         )  # 17.70 (on PCB top!)

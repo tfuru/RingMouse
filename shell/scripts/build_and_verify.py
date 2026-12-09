@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 import generate_scad
 
@@ -44,23 +45,32 @@ def check_interferences() -> bool:
         (16, "DYNAMIC FINAL LOCK: rear_gate drop w/ thumb_cover + bat_cap + LiPo 401025 installed"),
         (17, "bat_cap (detent tooth engaged) ∩ (base_c_ring ∪ thumb_cover ∪ rear_gate ∪ LiPo ∪ electronics)"),
         (18, "DYNAMIC SWEEP: bat_cap (-X axial snap insertion) ∩ (base_c_ring ∪ LiPo ∪ rear_gate)"),
+        (19, "v11.0 Conthrough XB-3-3.5 stack ∩ (base_c_ring ∪ thumb_cover ∪ rear_gate ∪ bat_cap ∪ LiPo ∪ XIAO)"),
+        (20, "v11.0 DYNAMIC VERTICAL DETACH: Conthrough Upper Module (+Z_local) ∩ (XIAO + ENIG rails)"),
     ]
     scad_file = os.path.join(SCAD_DIR, "interference_check.scad")
     all_pass = True
 
     print(f"\n=== Automated Interference Verification ({len(checks)} Checks, intersection() == 0) ===")
     with tempfile.TemporaryDirectory() as tmpdir:
-        for cid, label in checks:
+        def _run_one(item):
+            cid, label = item
             out_stl = os.path.join(tmpdir, f"check_{cid}.stl")
             res = run_openscad(["-o", out_stl, f"-Dcheck_id={cid}", scad_file])
             combined = (res.stdout + "\n" + res.stderr).lower()
             is_empty = ("current top level object is empty" in combined) or (
                 not os.path.exists(out_stl) or os.path.getsize(out_stl) <= 84
             )
+            size = os.path.getsize(out_stl) if os.path.exists(out_stl) else 0
+            return cid, label, is_empty, size
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(_run_one, checks))
+
+        for cid, label, is_empty, size in results:
             if is_empty:
                 print(f"  [PASS] Check {cid:2d}: {label} -> 0 interference")
             else:
-                size = os.path.getsize(out_stl)
                 print(f"  [FAIL] Check {cid:2d}: {label} -> COLLISION DETECTED ({size} bytes STL)")
                 all_pass = False
     return all_pass
@@ -211,7 +221,7 @@ def main():
         sys.exit(1)
 
     export_stls()
-    print("\n=== ALL v10.0 18 CHECKS, 14 RENDERS, AND 5 STL EXPORTS SUCCEEDED! ===")
+    print("\n=== ALL v11.0 20 CHECKS, 14 RENDERS, AND 5 STL EXPORTS SUCCEEDED! ===")
 
 
 if __name__ == "__main__":

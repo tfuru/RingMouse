@@ -6,15 +6,23 @@ module thumb_frame() {
 }
 
 // Seeed Studio XIAO nRF52840 Plus mounted in LOWER layer of thumb pod (components facing outward +Z_local!)
-// Real measured geometry: 1.60mm PCB, 11.4x13.0x2.4mm RF shield, 3.2mm USB-C, RST switch & PDM mic included!
+// Real measured geometry: 1.60mm PCB (w/ 14x phi1.0mm thru-holes), 11.4x13.0x2.4mm RF shield, 3.2mm USB-C, RST & PDM mic!
 module mock_xiao() {
     thumb_frame() {
-        z0 = xiao_floor_r + 0.20;  // 11.20mm (flat PCB back facing finger bore wall)
-        // 1. PCB (21.0 x 17.8 x 1.60mm)
+        z0 = xiao_floor_r + 0.20;  // 11.70mm (flat PCB back facing finger bore wall)
+        // 1. PCB (21.0 x 17.8 x 1.60mm) with real 14x phi1.00mm thru-holes (2.54mm pitch, Y=+/-7.62mm)
         color([0.12, 0.12, 0.14])
-            translate([xiao_x_center, 0, z0 + xiao_pcb_h / 2])
-                cube([xiao_len, xiao_wid, xiao_pcb_h], center=true);
-        // 2. Real wide silver RF shield (11.4 x 13.0 x 2.40mm -> Y = +/-6.50mm, top = 15.20mm!)
+            difference() {
+                translate([xiao_x_center, 0, z0 + xiao_pcb_h / 2])
+                    cube([xiao_len, xiao_wid, xiao_pcb_h], center=true);
+                for (sy = [-7.62, 7.62]) {
+                    for (i = [0 : 6]) {
+                        translate([xiao_x_center - 7.62 + i * 2.54, sy, z0 + xiao_pcb_h / 2])
+                            cylinder(d=1.00, h=xiao_pcb_h + 0.40, center=true, $fn=10);
+                    }
+                }
+            }
+        // 2. Real wide silver RF shield (11.4 x 13.0 x 2.40mm -> Y = +/-6.50mm, top = 15.70mm!)
         color([0.78, 0.80, 0.83])
             translate([xiao_x_center + 0.3, 0, z0 + xiao_pcb_h + xiao_shield_h / 2])
                 cube([xiao_shield_l, xiao_shield_w, xiao_shield_h], center=true);
@@ -31,30 +39,71 @@ module mock_xiao() {
                 translate([xiao_x_center + xiao_len/2 - 1.3, 5.1, z0 + xiao_pcb_h + 0.94])
                     cylinder(d=0.60, h=0.40, center=true, $fn=16);
             }
-        // 4. Side RST tactile switch next to USB-C (reaches Y = +/-6.90mm, height 1.8mm above PCB)
+        // 4. Side RST tactile switch next to USB-C (Y = +4.60..+6.20mm, clears 2.22mm ENIG rail Y=+6.68..+8.90!)
         color([0.35, 0.37, 0.40])
-            translate([xiao_x_center - xiao_len/2 + 2.8, 6.0, z0 + xiao_pcb_h + 1.8 / 2])
-                cube([3.2, 1.8, 1.8], center=true);
-        // 5. USB Type-C receptacle (7.4 x 9.0 x 3.20mm -> top = 16.00mm!)
+            translate([xiao_x_center - xiao_len/2 + 2.8, 5.4, z0 + xiao_pcb_h + 1.8 / 2])
+                cube([3.2, 1.6, 1.8], center=true);
+        // 5. USB Type-C receptacle (7.4 x 9.0 x 3.20mm -> top = 16.50mm!)
         color([0.82, 0.84, 0.86])
             translate([xiao_x_center - xiao_len/2 - xiao_usbc_protrude + 3.7, 0, z0 + xiao_pcb_h + xiao_usbc_h / 2])
                 cube([7.4, xiao_usbc_w, xiao_usbc_h], center=true);
+        // 6. v11.0 Board2 ENIG Conthrough Adapter Rails x2 (18.00 x 2.22 x 0.80mm w/ 7x phi0.85mm ENIG holes!)
+        if (conthrough_enable) {
+            rail_z0 = z0 + xiao_pcb_h + 0.02;  // 13.32..14.08mm (non-overlapping w/ XIAO PCB & XB-3-3.5 spacer!)
+            rail_h  = xiao_rail_h - 0.04;
+            rail_yc = (xiao_wid / 2) - (xiao_rail_wid / 2);  // 8.90 - 1.11 = 7.79mm (spans 6.68..8.90mm!)
+            for (sy = [-1, 1]) {
+                color([0.08, 0.48, 0.24])
+                    difference() {
+                        translate([xiao_x_center, sy * rail_yc, rail_z0 + rail_h / 2])
+                            cube([xiao_rail_len, xiao_rail_wid, rail_h], center=true);
+                        for (i = [0 : 6]) {
+                            translate([xiao_x_center - 7.62 + i * 2.54, sy * 7.62, rail_z0 + rail_h / 2])
+                                cylinder(d=0.85, h=rail_h + 0.40, center=true, $fn=10);
+                        }
+                    }
+            }
+        }
     }
 }
 
-// Option A: 26.20 x 19.20 x 0.80 mm 2-layer FR4 Upper Input Carrier PCB (board/circuit/README.md!)
-// Sits cleanly on thumb_floor_r (16.45..17.25mm) with BLE antenna RF cutout, J1 6-pin pads, and C1-C3 0603 caps!
+// v11.0 MAC8 Conthrough XB-3-3.5 (7P x 2 rows, H=3.50mm spacer + 3.00mm spring pins protruding 0.60mm below XIAO!)
+// Soldered window-side to Upper Carrier PCB (Z=17.60mm), spring pins plug downward into XIAO ENIG rails (phi0.85mm)!
+module mock_conthrough_stack() {
+    if (conthrough_enable) {
+        thumb_frame() {
+            z_xiao  = xiao_floor_r + 0.20;                     // 11.70mm
+            z_sp_0  = z_xiao + xiao_pcb_h + xiao_rail_h + 0.02; // 14.12mm (0.02mm clear of ENIG rail top)
+            z_sp_1  = thumb_floor_r + 0.03;                    // 17.63mm (0.02mm clear of mock_input_pcb z0=17.65!)
+            z_pin_0 = z_xiao - conthrough_pin_drop;            // 11.10mm (0.60mm below XIAO PCB -> +0.40mm above 10.70 trough!)
+            for (sy = [-1, 1]) {
+                // Black PBT insulator bar (17.78 x 2.00 x 3.50mm, centered on Y = +/-7.62mm)
+                color([0.10, 0.10, 0.12])
+                    translate([xiao_x_center, sy * 7.62, (z_sp_0 + z_sp_1) / 2])
+                        cube([17.78, 2.00, z_sp_1 - z_sp_0], center=true);
+                // 7x Gold-plated spring contact pins (phi0.65mm nominal inside phi0.85mm ENIG / phi1.00mm XIAO holes!)
+                color([0.88, 0.72, 0.22])
+                    for (i = [0 : 6]) {
+                        translate([xiao_x_center - 7.62 + i * 2.54, sy * 7.62, (z_pin_0 + z_sp_0 + 0.05) / 2])
+                            cylinder(d=0.65, h=(z_sp_0 + 0.05) - z_pin_0, center=true, $fn=10);
+                    }
+            }
+        }
+    }
+}
+
+// v11.0: 26.60 x 19.20 x 0.80 mm 2-layer ENIG FR4 Upper Input Carrier PCB (board/circuit/README.md!)
+// Sits cleanly on Conthrough XB-3-3.5 + distal anvil (Z=17.65..18.45mm) with BLE cutout, PDM mic slot, U_XIAO 14P, J_EXT 8P & Top C1..C3!
 module mock_input_pcb() {
     if (pcb_enable) {
         thumb_frame() {
-            z0 = thumb_floor_r + 0.05;  // 16.45mm (0.05mm non-zero clearance above 16.40mm base ledges)
-            pw = pcb_x1 - pcb_x0;       // 26.20mm (-12.50..+13.70)
+            z0 = thumb_floor_r + 0.05;  // 17.65mm (0.05mm non-zero clearance above 17.60mm anvil)
+            pw = pcb_x1 - pcb_x0;       // 26.60mm (-12.90..+13.70)
             ph = pcb_y1 - pcb_y0;       // 19.20mm (-10.10..+9.10)
             pxc = (pcb_x0 + pcb_x1) / 2;
             pyc = (pcb_y0 + pcb_y1) / 2;
 
-            // Green FR4 substrate with C0.8 corner chamfers, -Y BLE RF cutout (keeping -10.10..-8.40 slide rail!)
-            // & +Y PDM microphone acoustic port slot (X=+6.00..+8.00, Y=+3.60..+6.60 right under thumb_cover slots!)
+            // Green ENIG FR4 substrate with C0.8 corner chamfers, -Y BLE RF cutout & +Y PDM microphone acoustic slot
             color([0.08, 0.42, 0.18])
                 difference() {
                     translate([pxc, pyc, z0])
@@ -65,27 +114,36 @@ module mock_input_pcb() {
                                 [ pw/2 - 0.8,  ph/2], [-pw/2 + 0.8,  ph/2],
                                 [-pw/2,  ph/2 - 0.8], [-pw/2, -ph/2 + 0.8]
                             ]);
-                    // Real -Y BLE Antenna RF Cutout right above XIAO ceramic antenna (X=+6.20..+8.80, Y=-8.40..-2.20)
-                    translate([(6.20 + 8.80) / 2, (-8.40 + (-2.20)) / 2, z0 + pcb_thick / 2])
-                        cube([8.80 - 6.20, (-2.20) - (-8.40), pcb_thick + 0.6], center=true);
-                    // Real +Y PDM Mic Top-Port Acoustic Slot (X=+6.00..+8.00, Y=+3.60..+6.60, right above MSM261D3526H1CPM!)
-                    translate([(6.00 + 8.00) / 2, (3.60 + 6.60) / 2, z0 + pcb_thick / 2])
-                        cube([8.00 - 6.00, 6.60 - 3.60, pcb_thick + 0.6], center=true);
+                    // Real -Y BLE Antenna RF Cutout (X_shell=+6.20..+8.80, Y_local=-8.40..-2.75)
+                    translate([(6.20 + 8.80) / 2, (-8.40 + (-2.75)) / 2, z0 + pcb_thick / 2])
+                        cube([8.80 - 6.20, (-2.75) - (-8.40), pcb_thick + 0.6], center=true);
+                    // Real +Y PDM Mic Top-Port Acoustic NPTH Round Hole (Candidate A: phi2.50mm @ X_shell=+6.80, Y_local=+5.10!)
+                    translate([6.80, 5.10, z0 + pcb_thick / 2])
+                        cylinder(d=2.50, h=pcb_thick + 0.6, center=true, $fn=24);
                 }
 
-            // J1 6-pin XIAO interconnect solder pad row (X_shell=+9.10, Y=-1.50..+6.00, 1.50mm pitch, clear of BLE & mic!)
+            // U_XIAO 14P Conthrough ENIG pads (flush-cut Top + 0.05mm Kapton insulated under VR1!)
             color([0.88, 0.75, 0.30])
-                for (i = [0 : 5]) {
-                    translate([9.10, -1.50 + i * 1.50, z0 + pcb_thick / 2])
-                        cylinder(d=1.20, h=pcb_thick + 0.04, center=true, $fn=16);
+                for (sy = [-7.62, 7.62]) {
+                    for (i = [0 : 6]) {
+                        translate([xiao_x_center - 7.62 + i * 2.54, sy, z0 + pcb_thick / 2])
+                            cylinder(d=1.25, h=pcb_thick + 0.04, center=true, $fn=10);
+                    }
                 }
 
-            // C1-C3 0603 decoupling/filter caps (X_shell=+7.20, Y=-1.20/+0.40/+2.00 -> clear of BLE & mic slot!)
-            color([0.65, 0.48, 0.28])
-                for (cy = [-1.20, 0.40, 2.00]) {
-                    translate([7.20, cy, z0 + pcb_thick + 0.40])
-                        cube([0.80, 1.60, 0.80], center=true);
+            // J_EXT 8-pin 1.27mm Expansion IO pad row (X_shell=+9.35, Y_local=-1.80..+7.09)
+            color([0.88, 0.75, 0.30])
+                for (i = [0 : 7]) {
+                    translate([9.35, -1.80 + i * 1.27, z0 + pcb_thick / 2])
+                        cylinder(d=0.98, h=pcb_thick + 0.04, center=true, $fn=10);
                 }
+
+            // Top SMD Capacitors (100% Single-Sided Top PCBA!): C1/C2 0603 @ X=+7.05, C3 0402 @ (+3.90, -8.75)
+            color([0.65, 0.48, 0.28]) {
+                translate([7.05,  1.78, z0 + pcb_thick + 0.40]) cube([0.80, 1.60, 0.80], center=true);  // C1 (0603)
+                translate([7.05, -1.05, z0 + pcb_thick + 0.40]) cube([0.80, 1.60, 0.80], center=true);  // C2 (0603)
+                translate([3.90, -8.75, z0 + pcb_thick + 0.25]) cube([1.00, 0.50, 0.50], center=true);  // C3 (0402 Top!)
+            }
         }
     }
 }
@@ -200,6 +258,7 @@ module mock_lipo_401025() {
 }
 
 module hardware_mock_upper() {
+    mock_conthrough_stack();
     mock_input_pcb();
     mock_mini_joystick();
     mock_tact_switches();

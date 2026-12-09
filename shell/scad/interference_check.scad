@@ -170,4 +170,20 @@ if (check_id == 1) {
             }
         }
     }
+} else if (check_id == 19) {
+    // v11.0 Static interference: Conthrough XB-3-3.5 stack vs ALL structural parts + LiPo + XIAO (thru-holes)!
+    intersection() {
+        mock_conthrough_stack();
+        union() { base_c_ring(); thumb_cover(); rear_gate(true); bat_cap(true); mock_lipo_401025(); mock_xiao(); }
+    }
+} else if (check_id == 20) {
+    // v11.0 DYNAMIC VERTICAL DETACH: Conthrough Upper Input Module pulling straight out (+Z_local) off XIAO + ENIG rails!
+    union() {
+        for (dz = [0.5, 1.5, 3.0, 6.0]) {
+            intersection() {
+                thumb_frame() translate([0, 0, dz]) rotate([-thumb_angle_deg, 0, 0]) hardware_mock_upper();
+                mock_xiao();
+            }
+        }
+    }
 }

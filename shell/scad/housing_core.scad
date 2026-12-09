@@ -15,6 +15,17 @@ module rounded_rect_z(sx, sy, h, r=2.0) {
             square([sx, sy], center=true);
 }
 
+// Proximal (-X) rounded corners + crisp bed-flat distal (+X = body_x_dist) face
+// Eliminates 0..1.2mm outward bottom overhang when base_c_ring prints upright on Z_print = 0!
+module distal_flat_rect_z(x0, x1, yc, sy, h, r=1.2) {
+    linear_extrude(height=h)
+        hull() {
+            translate([x0 + r, yc - sy/2 + r]) circle(r=r);
+            translate([x0 + r, yc + sy/2 - r]) circle(r=r);
+            translate([x1 - 0.10, yc - sy/2]) square([0.10, sy]);
+        }
+}
+
 // ----------------------------------------------------------------------------
 // SELF-SUPPORTING USB-C CABLE STRAIN-RELIEF TIE LOOP (Dorsal-Proximal Pod Flank in thumb_frame)
 // Sits in open dorsal air right beside the -X USB-C exit; 45-deg distal ramp prints 100% support-free!
@@ -58,10 +69,10 @@ module base_core_positive() {
     thumb_frame() {
         difference() {
             hull() {
-                translate([body_x_center, pod_y_center, 8.80])
-                    rounded_rect_z(body_len, pod_total_w, thumb_split_r - 8.80 - 1.20, r=1.2);
-                translate([body_x_center, pod_y_center, thumb_split_r - 1.20])
-                    rounded_rect_z(body_len - 1.20, pod_total_w - 1.20, 1.20, r=1.0);
+                translate([0, 0, 8.80])
+                    distal_flat_rect_z(body_x_prox, body_x_dist, pod_y_center, pod_total_w, thumb_split_r - 8.80 - 1.20, r=1.2);
+                translate([0, 0, thumb_split_r - 1.20])
+                    distal_flat_rect_z(body_x_prox + 0.60, body_x_dist, pod_y_center, pod_total_w - 1.20, 1.20, r=1.0);
             }
             if (bat_palmar) {
                 // Legacy v9.1 C1.60 chamfer along +Y palmar-bottom outer corner
@@ -236,13 +247,24 @@ module base_core_cavities() {
         grv_out  = in_half + gate_groove_depth;  // 10.35mm
 
         // ====================================================================
-        // 1. LOWER LAYER: XIAO nRF52840 Plus 6-DOF Captive Bay (Z_local = 11.50..16.95mm, solid +X backstop at +8.05!)
+        // 1. LOWER LAYER: XIAO nRF52840 Plus + v11.0 Conthrough Stack Bay (Z_local = 11.50..17.65mm, solid +X backstop at +8.05!)
         // ====================================================================
-        hold_x0 = xiao_backstop_x - 1.40;  // +6.65mm (1.40mm distal corner hold-down tabs)
-        // 1a. Lower PCB + solder pad wing slot (X = -19.80..+6.65 full Z=11.50..14.10; X=+6.65..+8.05 steps down to 13.55)
+        hold_x0 = xiao_backstop_x - 1.40;  // +6.65mm (1.40mm distal corner hold-down tabs; clears +6.40mm ENIG rails!)
+        // 1a. Lower XIAO + Conthrough bay: when conthrough_enable, open full width (18.80mm) up to thumb_floor_r (17.60mm)
+        //     removing middle side shelves so 14-pin XB-3-3.5 spacers & ENIG rails slide straight in from -X!
+        lower_bay_h = conthrough_enable ? ((thumb_floor_r - xiao_floor_r) + 0.08) : (xiao_wing_slot_h + 0.02);
         translate([(prox_cut + hold_x0) / 2, 0, xiao_floor_r])
-            linear_extrude(height=xiao_wing_slot_h + 0.02)
+            linear_extrude(height=lower_bay_h)
                 square([hold_x0 - prox_cut, xiao_in_w], center=true);
+        // 1a-ct. v11.0 Conthrough spring-pin tip clearance channels x2 (Y=+/-7.62, w=2.00, Z=10.70..11.75, X=-19.80..+6.80!)
+        //        Clears 0.60mm tips protruding below XIAO (Z=11.10 -> +0.40mm margin); finger bore radial wall = 3.08mm >= 1.50mm!
+        if (conthrough_enable) {
+            for (sy = [-1, 1]) {
+                translate([(prox_cut + 6.80) / 2, sy * 7.62, conthrough_trough_z0])
+                    linear_extrude(height=(xiao_floor_r + 0.25) - conthrough_trough_z0)
+                        square([6.80 - prox_cut, conthrough_trough_w], center=true);
+            }
+        }
         // Distal corner PCB pocket under hold-down tabs (X = +6.60..+8.05, Z = 11.50..13.55 -> 0.25mm above 13.30mm PCB!)
         translate([(hold_x0 - 0.05 + xiao_backstop_x) / 2, 0, xiao_floor_r])
             linear_extrude(height=(xiao_hold_z - xiao_floor_r) + 0.02)
@@ -360,12 +382,12 @@ module base_core_cavities() {
                 square([(-0.15) - prox_cut, grv_out - 8.10], center=true);
 
         // ====================================================================
-        // 2. UPPER LAYER: Unified 0.80mm FR4 PCB + ADA-2765 + SKRPABE010 x2 Bay (X = -12.65..+13.90, Z = 16.40..24.30!)
-        //    Leaves 1.90mm solid distal wall (+13.90..+15.80); PCB rests solidly on side ledges + distal anvil!
+        // 2. UPPER LAYER: Unified 0.80mm ENIG FR4 PCB + ADA-2765 + SKRPABE010 x2 Bay (X = pcb_x0-0.15..+13.90, Z = 17.60..25.50!)
+        //    Leaves 1.90mm solid distal wall (+13.90..+15.80); PCB rests solidly on Conthrough + distal anvil!
         // ====================================================================
-        translate([(-12.65 + (pcb_x1 + 0.20)) / 2, 0, thumb_floor_r])
+        translate([((pcb_x0 - 0.15) + (pcb_x1 + 0.20)) / 2, 0, thumb_floor_r])
             linear_extrude(height=thumb_pocket_h + 0.8)
-                square([(pcb_x1 + 0.20) - (-12.65), thumb_in_w], center=true);
+                square([(pcb_x1 + 0.20) - (pcb_x0 - 0.15), thumb_in_w], center=true);
 
         // ====================================================================
         // 4. v8.4 INTERNAL BAYONET L-GROOVES (4x, ZERO Outer Wall Holes, 1.55mm Continuous Outer Wall!)
@@ -776,14 +798,14 @@ module thumb_cover_local() {
                 translate([cov_xc, cover_y_center, z0])
                     rounded_rect_z(cov_l, cover_total_w, thumb_cover_thick, r=1.6);
 
-                // 2. 4x Ultra-Chunky Continuous-Web Bayonet L-Lugs (10-15x fracture resistance, ZERO Z-flex!)
+                // 2. 4x Ultra-Chunky Continuous-Web Bayonet L-Lugs (synced -0.40mm w/ v11.0 joy_x_center=-3.85!)
                 for (sy = [-1, 1]) {
                     bayonet_lug(bayonet_prox_x0, bayonet_prox_x1, sy,
-                                web_x0=bayonet_prox_x0, web_x1=-9.65,
-                                gus_x0=bayonet_prox_x0, gus_x1=-12.10, gus_w=0.65,
+                                web_x0=bayonet_prox_x0, web_x1=-10.05,
+                                gus_x0=bayonet_prox_x0, gus_x1=-12.50, gus_w=0.65,
                                 ramp_dir=0, ramp_len=0.0);
                     bayonet_lug(bayonet_dist_x0, bayonet_dist_x1, sy,
-                                web_x0=2.75, web_x1=bayonet_dist_x1,
+                                web_x0=2.35, web_x1=bayonet_dist_x1,
                                 gus_x0=7.05, gus_x1=bayonet_dist_x1, gus_w=0.55,
                                 ramp_dir=-1, ramp_len=0.25);
                 }
