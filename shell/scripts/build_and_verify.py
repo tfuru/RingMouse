@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-RingMouse Shell v8.0 (Single-Pod Stacked XIAO / Zero-Flex 4-Point Rigid Bayonet Slide-Lock + XY Detent Rear Gate)
-Build, 12-Point Static & Multi-Dynamic Slide/Drop-In/Interlock Verification,
-11-View Rendering & Modular/Single-Plate 3-Part STL Export.
+RingMouse Shell v9.0 (401025 70mAh LiPo Internalized + 0.8mm FR4 PCB + Zero-Flex Bayonet + Extended Flush Rear Gate)
+Build, 16-Point Static & Multi-Dynamic Slide/Drop-In/Interlock/Battery Verification,
+12-View Rendering & Modular/Single-Plate 3-Part STL Export.
 """
 
 import os
@@ -26,11 +26,11 @@ def run_openscad(args: list[str]) -> subprocess.CompletedProcess:
 
 def check_interferences() -> bool:
     checks = [
-        (1, "base_c_ring       ∩ hardware_mock_all (XIAO + ADA-2765 + Tact x2)"),
+        (1, "base_c_ring       ∩ hardware_mock_all (XIAO + 0.8mm PCB + ADA-2765 + Tact x2)"),
         (2, "thumb_cover       ∩ hardware_mock_all (+ 360deg ADA-2765 slide sweep)"),
         (3, "rear_gate         ∩ (hardware_mock_all ∪ thumb_cover) (+ 360deg sweep & blocker)"),
         (4, "base_c_ring       ∩ (thumb_cover ∪ rear_gate) (4x bayonet lugs & XY detents)"),
-        (5, "mock_xiao         ∩ (mock_mini_joystick ∪ mock_tact_switches)"),
+        (5, "mock_xiao         ∩ hardware_mock_upper (0.8mm PCB + ADA-2765 + pins + Tact)"),
         (6, "DYNAMIC SWEEP: mock_xiao (-X slide-in/out) ∩ base_c_ring"),
         (7, "DYNAMIC SWEEP: rear_gate (+Z_local groove slide) ∩ (base_c_ring ∪ hardware)"),
         (8, "print_plate_c_ring stacked 3-part kit pairwise (L0/L1/L2)"),
@@ -38,11 +38,15 @@ def check_interferences() -> bool:
         (10, "DYNAMIC DROP-IN: thumb_cover at dx=-2.0mm (dz=0..12mm) ∩ (base ∪ hardware)"),
         (11, "DYNAMIC SLIDE-LOCK: thumb_cover (dx=-2.0..0.0mm) ∩ (base ∪ hardware)"),
         (12, "DYNAMIC FINAL LOCK: rear_gate drop (dz=0..12mm) w/ locked thumb_cover"),
+        (13, "DYNAMIC PCB+XIAO STACK SLIDE-IN (-X one-piece module) ∩ base_c_ring"),
+        (14, "LiPo 401025 (+PCM) ∩ (base_c_ring ∪ thumb_cover ∪ rear_gate ∪ electronics)"),
+        (15, "DYNAMIC SWEEP: LiPo 401025 (-X slide-in/out) ∩ base_c_ring"),
+        (16, "DYNAMIC FINAL LOCK: extended rear_gate drop w/ thumb_cover + LiPo 401025 installed"),
     ]
     scad_file = os.path.join(SCAD_DIR, "interference_check.scad")
     all_pass = True
 
-    print("\n=== Automated Interference Verification (12 Checks, intersection() == 0) ===")
+    print(f"\n=== Automated Interference Verification ({len(checks)} Checks, intersection() == 0) ===")
     with tempfile.TemporaryDirectory() as tmpdir:
         for cid, label in checks:
             out_stl = os.path.join(tmpdir, f"check_{cid}.stl")
@@ -107,7 +111,7 @@ def render_views():
          "0,-108,-2,-1,0,0", "1200,900"),
         ("cutaway_stack_longitudinal.png", asm_scad, ["explode=0", "cutaway=3"],
          "-1,-38,-108,-1,-16,-5", "1200,900"),
-        # Detailed YZ Cutaways: XY Detent Rear Gate, Proximal Bayonet Lugs, Distal Bayonet Lugs, Distal Tact + Vents
+        # Detailed YZ Cutaways: XY Detent Rear Gate, Proximal Bayonet Lugs, Distal Bayonet Lugs, Distal Tact + Vents, Battery Pocket!
         ("cutaway_rear_gate_detent.png", asm_scad, ["explode=0", "cutaway=4"],
          "98,4,-4,-15.05,-6,-3", "1200,900"),
         ("cutaway_bayonet_prox.png", asm_scad, ["explode=0", "cutaway=7"],
@@ -116,6 +120,10 @@ def render_views():
          "98,4,-4,8.20,-6,-3", "1200,900"),
         ("cutaway_tact_vents.png", asm_scad, ["explode=0", "cutaway=6"],
          "98,4,-4,11.65,-6,-3", "1200,900"),
+        ("cutaway_battery_pocket.png", asm_scad, ["explode=0", "cutaway=8"],
+         "98,4,-4,-3.0,-6,-3", "1200,900"),
+        ("cutaway_mic_slit.png", asm_scad, ["explode=0", "cutaway=9"],
+         "98,4,-4,7.90,-6,-3", "1200,900"),
         # Single-Plate 3-Part Flat-Base Runner Print Kit (L0 base + L1 flat bayonet thumb_cover + L2 flat XY rear_gate!)
         ("print_plate_c_ring.png", plate_scad, [],
          "126,104,92,-2,-6,25", "1100,950"),
@@ -154,7 +162,7 @@ def export_stls():
         if os.path.exists(p):
             os.remove(p)
 
-    print("\n=== Exporting Ultra-Robust v8.0 FDM Printable STLs (3 Parts + 1 Single-Plate Kit) ===")
+    print("\n=== Exporting Ultra-Robust v9.2 Flush-Unibody + Mic-Slit FDM Printable STLs (3 Parts + 1 Single-Plate Kit) ===")
     exports = [
         ("base_c_ring.stl", os.path.join(SCAD_DIR, "mount_c_ring.scad"), []),
         ("print_plate_c_ring.stl", os.path.join(SCAD_DIR, "print_plate.scad"), []),
@@ -188,7 +196,7 @@ def export_stls():
 
 
 def main():
-    print("=== Step 1: Generating OpenSCAD v8.0 Zero-Flex Bayonet Slide-Lock sources from config.py ===")
+    print("=== Step 1: Generating OpenSCAD v9.2 Flush-Unibody + Dorsal Mic Slit + Real Sense Plus sources ===")
     generate_scad.write_all()
 
     ok = check_interferences()
@@ -198,7 +206,7 @@ def main():
         sys.exit(1)
 
     export_stls()
-    print("\n=== ALL v8.0 12 CHECKS, 11 RENDERS, AND STL EXPORTS SUCCEEDED! ===")
+    print("\n=== ALL v9.2 16 CHECKS, 13 RENDERS, AND STL EXPORTS SUCCEEDED! ===")
 
 
 if __name__ == "__main__":

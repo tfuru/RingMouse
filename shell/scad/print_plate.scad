@@ -25,18 +25,19 @@ module breakaway_pillar(x, y, z0, z1) {
 Z_BASE_TOP = body_len;                         // 34.20
 Z_HFRAME   = Z_BASE_TOP + 1.80;                // 36.00 (35.40..36.60, 1.2mm thick runner frame)
 
-// Parametric wall-top pillar coords on uniform 2.50mm pod outer walls (Y_local = +/-11.125, Z_local = 16.50, clear of detent!)
-P3_YL =  thumb_in_w / 2 + gate_groove_depth + 0.775;   // +11.125 (dead center of 1.55mm unbroken outer wall!)
-P4_YL = -(thumb_in_w / 2 + gate_groove_depth + 0.775); // -11.125
-P_ZL  = 16.50;
-P3_X  = P3_YL * sin(thumb_angle_deg) + P_ZL * cos(thumb_angle_deg);  // Z_old -> X_new
-P3_Y  = P3_YL * cos(thumb_angle_deg) - P_ZL * sin(thumb_angle_deg);  // Y_old -> Y_new
-P4_X  = P4_YL * sin(thumb_angle_deg) + P_ZL * cos(thumb_angle_deg);
-P4_Y  = P4_YL * cos(thumb_angle_deg) - P_ZL * sin(thumb_angle_deg);
+// Parametric wall-top pillar coords on unbroken 1.55mm outer lips (-Y pod wall & +Y battery outer wall when bat_enable!)
+P3_YL = bat_enable ? (bat_out_y1 - 0.775) : (thumb_in_w / 2 + gate_groove_depth + 0.775);  // +18.175mm!
+P4_YL = -(thumb_in_w / 2 + gate_groove_depth + 0.775);                                      // -11.125mm!
+P3_ZL = bat_enable ? 15.50 : 16.50;                                                         // Below +Y detent window!
+P4_ZL = 16.50;
+P3_X  = P3_YL * sin(thumb_angle_deg) + P3_ZL * cos(thumb_angle_deg);  // Z_old -> X_new
+P3_Y  = P3_YL * cos(thumb_angle_deg) - P3_ZL * sin(thumb_angle_deg);  // Y_old -> Y_new
+P4_X  = P4_YL * sin(thumb_angle_deg) + P4_ZL * cos(thumb_angle_deg);
+P4_Y  = P4_YL * cos(thumb_angle_deg) - P4_ZL * sin(thumb_angle_deg);
 
-// Center Layer 1 (flat upside-down thumb_cover: 29.25 x 22.60mm) cleanly within Layer 0's XY footprint!
-X_STACK = -2.0;                                // Covers X = -15.45..+13.80
-Y_STACK = -6.0;                                // Covers Y = -17.30..+5.30
+// Center Layer 1 (flat upside-down thumb_cover: 29.45 x 29.65mm) & Layer 2 (matching 29.65mm rear_gate!) inside Layer 0!
+X_STACK = -2.0;                                // Covers X = -15.65..+13.80
+Y_STACK = bat_enable ? -2.50 : -6.00;          // Covers Y = -20.85..+8.80 (perfectly centered over Layer 0!)
 
 module layer0_base() {
     translate([0, 0, body_x_dist])
@@ -44,10 +45,8 @@ module layer0_base() {
             base_c_ring();
 }
 
-// Layer 1: Flat-Top Bayonet Thumb Cover flipped upside-down (rotate([180,0,0])):
-//   - Flat outer face at Z_L1 = 39.10mm (strict 2.50mm anti-fusion gap above runner frame!)
-//   - Main plate Z = 39.10..40.60mm; highest rigid bayonet lug tip (18.40 -> +5.80) at Z = 44.90mm!
-Z_L1 = Z_HFRAME + 0.60 + plate_stack_gap;      // 39.10
+// Layer 1: Flat-Top Bayonet Thumb Cover flipped upside-down (rotate([180,0,0]) maps Y_local -> -Y_local!)
+Z_L1 = Z_HFRAME + 0.60 + plate_stack_gap;
 module layer1_thumb() {
     translate([X_STACK, Y_STACK, Z_L1])
         rotate([180, 0, 0])
@@ -55,13 +54,19 @@ module layer1_thumb() {
                 thumb_cover_local();
 }
 
-// Layer 2: Unbreakable XY-Printed Interlocking Rear Gate (pure flat 2.20mm XY plate, Z_L2 = 47.70..49.90mm!)
-//   - Strict 2.60mm anti-fusion gap above Layer 1's highest bayonet lug tip!
+// Layer 2: Unified Flush-Unibody XY-Printed Interlocking Rear Gate (100% flat on Z_L2!)
+//   - Under rotate([0,0,180]), Y_local maps to -Y_local -> 100% COINCIDENT width with Layer 1 thumb_cover!
 Z_L2   = Z_L1 + (thumb_outer_r - bayonet_foot_z0) + plate_stack_gap + 0.10;
-X_GATE = X_STACK + 1.00;
+X_GATE = bat_enable ? (X_STACK - 1.50) : (X_STACK + 1.00);
 module layer2_gate() {
-    translate([X_GATE, Y_STACK, Z_L2])
-        rear_gate_flat();
+    if (bat_enable) {
+        translate([X_GATE, Y_STACK, Z_L2])
+            rotate([0, 0, 180])
+                rear_gate_flat();
+    } else {
+        translate([X_GATE, Y_STACK, Z_L2])
+            rear_gate_flat();
+    }
 }
 
 module runner_bar_2d(p1, p2, w=2.2, h=1.2, z=Z_HFRAME) {
@@ -77,22 +82,22 @@ module complete_plate_kit() {
     color([0.26, 0.44, 0.56]) layer2_gate();
 
     color([0.75, 0.55, 0.25]) {
-        // 1. 4 wide-stance grounded vertical columns from Base proximal top up to Runner Frame (Z = 35.40..36.60)
+        // 1. 4 wide-stance grounded vertical columns from Base proximal top up to Runner Frame
         breakaway_pillar( 10.5,  0.0, body_len - ring_prox_recess - 0.10, Z_HFRAME - 0.50);
         breakaway_pillar(-10.5,  0.0, body_len - ring_prox_recess - 0.10, Z_HFRAME - 0.50);
         breakaway_pillar( P3_X, P3_Y, Z_BASE_TOP - 0.15, Z_HFRAME - 0.50);
         breakaway_pillar( P4_X, P4_Y, Z_BASE_TOP - 0.15, Z_HFRAME - 0.50);
 
         // 4 Layer 1 support pillars on flat outer corners of thumb_cover (clear of aperture & living-hinge slots!)
-        // Proximal at X_cover=-11.60, Distal at X_cover=+14.20, Y_cover=+/-9.20 (inside 4.05mm outer solid rims!)
+        l1_y_pos = bat_enable ? 16.20 : 9.20;
         l1_pts = [
-            [X_STACK - 11.60, Y_STACK - 9.20],
+            [X_STACK - 11.60, Y_STACK - l1_y_pos],
             [X_STACK - 11.60, Y_STACK + 9.20],
-            [X_STACK + 14.20, Y_STACK - 9.20],
+            [X_STACK + 14.20, Y_STACK - l1_y_pos],
             [X_STACK + 14.20, Y_STACK + 9.20]
         ];
 
-        // Clean horizontal runner frame at Z_HFRAME = 36.00 linking all 4 base columns + Layer 1 perimeter rails
+        // Clean horizontal runner frame at Z_HFRAME linking all 4 base columns + Layer 1 perimeter rails
         runner_bar_2d(l1_pts[0], l1_pts[2]);
         runner_bar_2d(l1_pts[1], l1_pts[3]);
         runner_bar_2d(l1_pts[0], l1_pts[1]);
@@ -103,20 +108,27 @@ module complete_plate_kit() {
         runner_bar_2d([ P4_X, P4_Y], l1_pts[0]);
         runner_bar_2d([ P3_X, P3_Y], [ P4_X, P4_Y]);
 
-        // 2. 4 breakaway pillars from Runner Frame top (36.50) up to Layer 1 flat outer face (39.10)
+        // 2. 4 breakaway pillars from Runner Frame top up to Layer 1 flat outer face
         for (p = l1_pts) {
             breakaway_pillar(p[0], p[1], Z_HFRAME + 0.50, Z_L1 + 0.05);
         }
 
-        // 3. 4 breakaway pillars from Layer 1 flat inner surface (Z = 40.80) up to Layer 2 flat XY rear_gate (Z = 47.70)
-        //    - Pair A: X_GATE - 5.30 (X_cover = -4.30, Y = +/-9.40) -> solid lower leg base of rear_gate (Z_local=12.30)
-        //    - Pair B: X_GATE + 4.40 (X_cover = +5.40, Y = +/-5.00) -> solid upper bridge of rear_gate (Z_local=22.00)
-        //    100% clear of phi16.4 aperture, clamp pads, Tact slots, and all 4 bayonet lugs!
-        for (py = [Y_STACK - 9.40, Y_STACK + 9.40]) {
-            breakaway_pillar(X_GATE - 5.30, py, Z_L1 + thumb_cover_thick - 0.10, Z_L2 + 0.05);
-        }
-        for (py = [Y_STACK - 5.00, Y_STACK + 5.00]) {
-            breakaway_pillar(X_GATE + 4.40, py, Z_L1 + thumb_cover_thick - 0.10, Z_L2 + 0.05);
+        // 3. 4 clean symmetric breakaway pillars rising directly from Layer 1 flat inner surface up to Layer 2 rear_gate!
+        if (bat_enable) {
+            // Under rot180: X_p = X_GATE + (18.70 - Z_local), Y_p = Y_STACK - Y_local (coincident w/ Layer 1!)
+            //   - Upper bridge (Z_local=23.00 -> X_p = X_GATE - 4.30 = -7.80, X_cover = -5.80): Y_local = -9.40 & +16.45
+            //   - Lower leg    (Z_local=12.60 -> X_p = X_GATE + 6.10 = +2.60, X_cover = +4.60): Y_local = -5.80 & +16.45
+            breakaway_pillar(X_GATE - 4.30, Y_STACK +  9.40, Z_L1 + thumb_cover_thick - 0.10, Z_L2 + 0.05);
+            breakaway_pillar(X_GATE - 4.30, Y_STACK - 16.45, Z_L1 + thumb_cover_thick - 0.10, Z_L2 + 0.05);
+            breakaway_pillar(X_GATE + 6.10, Y_STACK +  5.80, Z_L1 + thumb_cover_thick - 0.10, Z_L2 + 0.05);
+            breakaway_pillar(X_GATE + 6.10, Y_STACK - 16.45, Z_L1 + thumb_cover_thick - 0.10, Z_L2 + 0.05);
+        } else {
+            for (py = [Y_STACK - 9.40, Y_STACK + 9.40]) {
+                breakaway_pillar(X_GATE - 5.90, py, Z_L1 + thumb_cover_thick - 0.10, Z_L2 + 0.05);
+            }
+            for (py = [Y_STACK - 5.00, Y_STACK + 5.00]) {
+                breakaway_pillar(X_GATE + 4.40, py, Z_L1 + thumb_cover_thick - 0.10, Z_L2 + 0.05);
+            }
         }
     }
 }

@@ -20,15 +20,16 @@ col_lid  = [0.34, 0.37, 0.42];
 
 module ringmouse_unit(ex=0) {
     off_xiao  = ex ? -16 : 0;   // Slide XIAO out -X
+    off_bat   = ex ? -20 : 0;   // Slide 401025 LiPo out -X from armored +Y tunnel
     off_joy   = ex ?   9 : 0;   // Lift ADA-2765 + Tact outward along +Z_local
     off_gate  = ex ?  22 : 0;   // Lift XY-printed detent rear_gate straight out of vertical grooves
     off_thumb = ex ?  28 : 0;   // Lift rigid bayonet thumb_cover outward (shifted -2mm to show drop-and-slide!)
     off_lid_x = ex ?  -2 : 0;
 
     translate([off_xiao, 0, 0]) mock_xiao();
+    translate([off_bat,  0, 0]) mock_lipo_401025();
     thumb_frame() translate([0, 0, off_joy]) rotate([-thumb_angle_deg, 0, 0]) {
-        mock_mini_joystick();
-        mock_tact_switches();
+        hardware_mock_upper();
     }
 
     color(col_base) base_c_ring();
@@ -83,6 +84,18 @@ if (cutaway == 1) {
     difference() {
         render_scene();
         translate([-12.90 + 30, 0, 0]) cube([60, 90, 90], center=true);
+    }
+} else if (cutaway == 8) {
+    // YZ Cross-section through center of XIAO + under-floor wire channel + FR4 PCB + ADA-2765 + +Y 401025 battery pocket!
+    difference() {
+        render_scene();
+        translate([-3.0 + 30, 0, 0]) cube([60, 90, 90], center=true);
+    }
+} else if (cutaway == 9) {
+    // YZ Cross-section through X=+7.90mm: -Y dorsal 45-deg mic slit, 1.50mm wall to PCB slot, real BLE ant, PDM mic & LiPo!
+    difference() {
+        render_scene();
+        translate([7.90 + 30, 0, 0]) cube([60, 90, 90], center=true);
     }
 } else {
     render_scene();

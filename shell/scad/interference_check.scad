@@ -22,9 +22,14 @@ use <print_plate.scad>
 check_id = 1;
 
 module electronics_keepout() {
-    thumb_frame()
+    thumb_frame() {
         translate([body_x_center, 0, (8.8 + thumb_outer_r) / 2])
             cube([body_len + 2, thumb_out_w + 1.0, thumb_outer_r - 8.8], center=true);
+        if (bat_enable) {
+            translate([body_x_center, (bat_cav_y0 + bat_out_y1) / 2, (bat_out_z0 + bat_out_z1) / 2])
+                cube([body_len + 2, (bat_out_y1 - bat_cav_y0) + 1.0, (bat_out_z1 - bat_out_z0) + 0.5], center=true);
+        }
+    }
 }
 
 if (check_id == 1) {
@@ -52,7 +57,7 @@ if (check_id == 1) {
 } else if (check_id == 4) {
     intersection() { base_c_ring(); union() { thumb_cover(); rear_gate(true); } }
 } else if (check_id == 5) {
-    intersection() { mock_xiao(); union() { mock_mini_joystick(); mock_tact_switches(); } }
+    intersection() { mock_xiao(); hardware_mock_upper(); }
 } else if (check_id == 6) {
     union() {
         for (dx = [-2.0, -5.0, -9.0, -14.0, -20.0]) {
@@ -104,6 +109,43 @@ if (check_id == 1) {
             intersection() {
                 thumb_frame() translate([0, 0, dz]) rear_gate_local(false);
                 union() { base_c_ring(); thumb_cover(); hardware_mock_all(); }
+            }
+        }
+    }
+} else if (check_id == 13) {
+    // v8.3 Pre-wired XIAO + 0.80mm FR4 PCB + ADA-2765 + Tact module ONE-PIECE slide-in from -X!
+    union() {
+        for (dx = [-2.0, -6.0, -12.0, -20.0]) {
+            intersection() {
+                translate([dx, 0, 0]) hardware_mock_all();
+                base_c_ring();
+            }
+        }
+    }
+} else if (check_id == 14) {
+    // v9.0 Static interference: XL 401025 LiPo (+PCM) vs base_c_ring, thumb_cover, rear_gate & all electronics!
+    intersection() {
+        mock_lipo_401025();
+        union() { base_c_ring(); thumb_cover(); rear_gate(true); hardware_mock_all(); }
+    }
+} else if (check_id == 15) {
+    // v9.0 DYNAMIC SWEEP: XL 401025 LiPo (-X slide-in/out through armored +Y tunnel) vs base_c_ring!
+    union() {
+        for (dx = [-2.0, -6.0, -12.0, -20.0, -28.0]) {
+            intersection() {
+                translate([dx, 0, 0]) mock_lipo_401025();
+                base_c_ring();
+            }
+        }
+    }
+} else if (check_id == 16) {
+    // v9.0 DYNAMIC FINAL LOCK: extended rear_gate descending w/ thumb_cover + electronics + LiPo 401025 installed!
+    union() {
+        intersection() { rear_gate(true); union() { base_c_ring(); thumb_cover(); hardware_mock_all(); mock_lipo_401025(); } }
+        for (dz = [2.0, 5.0, 8.0, 12.0]) {
+            intersection() {
+                thumb_frame() translate([0, 0, dz]) rear_gate_local(false);
+                union() { base_c_ring(); thumb_cover(); hardware_mock_all(); mock_lipo_401025(); }
             }
         }
     }
