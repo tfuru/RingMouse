@@ -1,12 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
-/// ファームウェアの広告名（board/firmware/include/config.h: BLE_DEVICE_NAME）
+/// Advertised device name (board/firmware/include/config.h: BLE_DEVICE_NAME).
 const String ringMouseDeviceName = 'RingMouse';
 
-/// 接続後に要求する MTU（board/firmware/README.md 2-5）
+/// MTU requested after connecting (firmware README 2-5).
 const int requestedMtu = 247;
 
-/// flutter_reactive_ble のラッパー。RingMouse の探索・接続・サービス探索を担う。
+/// Thin wrapper around flutter_reactive_ble for RingMouse.
 class RingMouseBle {
   RingMouseBle() : _ble = FlutterReactiveBle();
 
@@ -14,23 +16,25 @@ class RingMouseBle {
 
   Stream<BleStatus> get statusStream => _ble.statusStream;
 
-  /// 広告名 `RingMouse` の機器だけを流す。
-  /// HID のサービス UUID（0x1812）で絞るとほかのマウスも検出するため、名前で判定する。
+  /// Streams only advertisements named `RingMouse`.
+  /// Filtering by the HID service UUID (0x1812) would also match other mice.
   Stream<DiscoveredDevice> scanRingMouse() {
     return _ble
         .scanForDevices(withServices: const [], scanMode: ScanMode.lowLatency)
         .where((device) => device.name == ringMouseDeviceName);
   }
 
-  /// 接続状態の変化を流す。購読を解除すると切断される。
-  /// connectionTimeout は指定しない。reactive_ble_mobile（Android）はこの値を
-  /// 接続確立後も続く接続ストリーム全体に適用するため、10 秒で切断されてしまう。
+  /// Connection state changes. Cancelling the subscription disconnects.
+  /// connectionTimeout is intentionally not set: reactive_ble_mobile applies it
+  /// to the whole connection stream, which drops the link after the timeout.
   Stream<DeviceConnectionState> connect(String deviceId) {
     return _ble
         .connectToDevice(id: deviceId)
         .map((update) => update.connectionState);
   }
 
+  /// Returns the negotiated MTU. 0 means the negotiation failed.
+  /// Call this after service discovery; right after connecting it fails.
   Future<int> requestMtu(String deviceId) {
     return _ble.requestMtu(deviceId: deviceId, mtu: requestedMtu);
   }
@@ -38,5 +42,26 @@ class RingMouseBle {
   Future<List<Service>> discoverServices(String deviceId) async {
     await _ble.discoverAllServices(deviceId);
     return _ble.getDiscoveredServices(deviceId);
+  }
+
+  QualifiedCharacteristic characteristic(
+    String deviceId,
+    String serviceUuid,
+    String characteristicUuid,
+  ) {
+    return QualifiedCharacteristic(
+      serviceId: Uuid.parse(serviceUuid),
+      characteristicId: Uuid.parse(characteristicUuid),
+      deviceId: deviceId,
+    );
+  }
+
+  Future<List<int>> read(QualifiedCharacteristic characteristic) {
+    return _ble.readCharacteristic(characteristic);
+  }
+
+  /// Notifications. Cancelling the subscription disables notify on the device.
+  Stream<List<int>> subscribe(QualifiedCharacteristic characteristic) {
+    return _ble.subscribeToCharacteristic(characteristic);
   }
 }
