@@ -152,8 +152,8 @@ module complete_plate_kit() {
             for (sy = [-1, 1]) {
                 // Short pillars grounded squarely on the 3.0 x 3.8mm flat Tact plunger boss tops!
                 breakaway_pillar(X_STACK + tact_x_pos, Y_STACK + sy * tact_y_offset, tact_boss_z_top - 0.10, Z_L2 + 0.05);
-                // Distal paddle pillars supporting the horizontal dorsal flexure beam & +Y root (100% inside +13.80 edge!)
-                breakaway_pillar(12.30, Y_STACK + sy * 4.40, Z_L1 + tact_paddle_thick - 0.10, Z_L2 + 0.05);
+                // Distal paddle pillars centered on the 1.05mm horizontal dorsal flexure beam & +Y root (inside +13.80 edge!)
+                breakaway_pillar(12.50, Y_STACK + sy * 4.40, Z_L1 + tact_paddle_thick - 0.10, Z_L2 + 0.05);
             }
         }
     }

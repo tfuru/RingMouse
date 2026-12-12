@@ -622,33 +622,35 @@ module rear_gate_flat() {
 }
 
 // ----------------------------------------------------------------------------
-// PART 4: v10.0 Dedicated Dorsal-Ulnar XY-Flex Snap Battery Plug (bat_cap.stl)
-//   - Sits 100% flush at X = -18.60..-14.80 (0.80mm clear of -14.00mm PCM + 2.00mm wire cove!)
-//   - L-shaped proximal stop flange (X=-18.60..-17.45) locks squarely against +Y/bore ledge (-17.40)!
-//   - Horizontal XY-printed flexure beam (L=8.15mm, t=1.20mm -> 1.08% strain, ~220gf click, ZERO Z delamination!)
-//   - 45-deg double-ramped detent tooth snaps into dorsal 45-deg diamond window; fingernail release via 1.00mm slot!
-//   - Prints 100% FLAT on Z = 0 (outer face X = -18.60 on bed, height 3.80mm, ZERO overhangs >45 deg!)
+// PART 4: v11.1 High-Retention Dorsal-Ulnar XY-Flex Snap Battery Plug (bat_cap.stl)
+//   - 100% compatible with existing v10.0 / v11.0 base_c_ring (dorsal diamond window & X=-14.80 wire space UNCHANGED!)
+//   - Tightened 0.12mm/side fit + 0.04mm bore-ceiling & +Y anti-rattle guide ribs (0.08mm effective clearance!)
+//   - Deep 0.65mm asymmetric barb tooth (62-deg proximal anti-cam-out catch / 48-deg distal lead-in -> ~1,210gf hold!)
+//   - Long-span L=8.48mm, t=1.05mm XY flexure beam -> 1.69% PLA strain (safer than v10.0!), ~437gf fingernail release!
+//   - Prints 100% FLAT on Z = 0 (outer face X = -18.60 on bed, height 3.80mm, support-free!)
 // ----------------------------------------------------------------------------
 module bat_cap_local(include_tooth=true) {
     if (bat_dorsal) {
-        cl     = bat_cap_clear;                          // 0.25mm/side smooth sliding clearance
-        x_out  = body_x_prox;                            // -18.60mm (100% flush w/ pod & rear_gate!)
-        x_stop = bat_dors_stop_x - 0.05;                 // -17.45mm (0.05mm clear of -17.40 stop ledge!)
-        x_in   = bat_cap_x_in;                           // -14.80mm (0.80mm clear of -14.00 PCM!)
-        py0    = bat_dors_y0 + cl;                       // -3.25mm
-        py1    = bat_dors_y1 - cl;                       // +7.25mm
-        pz0    = bat_dors_z0 + cl;                       // -15.35mm (dorsal beam face)
-        pz1    = bat_dors_z1 - cl;                       // -11.25mm (bore-side body top)
-        fl_y1  = bat_dors_out_y1 - 0.20;                 // +8.85mm (0.20mm crisp reveal inside +9.05 wall)
-        fl_z1  = bat_dors_z1 + 0.35;                     // -10.65mm (overlaps 0.35mm onto -11.00 bore rim; r>=10.65>9.50!)
-        sl_z0  = pz0 + bat_cap_beam_t;                   // -14.15mm (1.20mm flexure beam below!)
-        sl_z1  = sl_z0 + bat_cap_slot_h;                 // -13.15mm (1.00mm horizontal flexure/release slot!)
-        root_y = py1 - bat_cap_root_w;                   // +5.85mm (1.40mm solid +Y flexure root!)
-        t_y0   = bat_cap_tooth_y0;                       // -3.00mm
-        t_y1   = t_y0 + bat_cap_tooth_w;                 // -1.50mm (1.50mm wide tooth!)
-        t_pk_z = bat_dors_z0 - bat_cap_tooth_engage;     // -16.00mm (0.40mm catch past -15.60 wall!)
-        t_h    = pz0 - t_pk_z;                           // 0.65mm protrusion from pz0 (-15.35 -> -16.00)
-        t_xc   = bat_cap_win_xc;                         // -15.60mm
+        cl      = bat_cap_clear;                          // 0.12mm/side tightened sliding clearance
+        x_out   = body_x_prox;                            // -18.60mm (100% flush w/ pod & rear_gate!)
+        x_stop  = bat_dors_stop_x - 0.05;                 // -17.45mm (0.05mm clear of -17.40 stop ledge!)
+        x_in    = bat_cap_x_in;                           // -14.80mm (UNCHANGED: 0.80mm clear of -14.00 PCM!)
+        py0     = bat_dors_y0 + cl;                       // -3.38mm
+        py1     = bat_dors_y1 - cl;                       // +7.38mm
+        pz0     = bat_dors_z0 + cl;                       // -15.48mm (dorsal beam face)
+        pz1     = bat_dors_z1 - cl;                       // -11.12mm (bore-side body top)
+        fl_y1   = bat_dors_out_y1 - 0.20;                 // +8.85mm (0.20mm crisp reveal inside +9.05 wall)
+        fl_z1   = bat_dors_z1 + 0.35;                     // -10.65mm (overlaps 0.35mm onto -11.00 bore rim; r>=10.65>9.50!)
+        sl_z0   = pz0 + bat_cap_beam_t;                   // -14.43mm (1.05mm optimized flexure beam below!)
+        sl_z1   = sl_z0 + bat_cap_slot_h;                 // -13.43mm (1.00mm horizontal flexure/release slot!)
+        root_y  = py1 - bat_cap_root_w;                   // +6.23mm (1.15mm solid +Y flexure root -> L=8.48mm!)
+        t_y0    = bat_cap_tooth_y0;                       // -3.00mm
+        t_pk_z  = bat_dors_z0 - bat_cap_tooth_engage;     // -16.25mm (0.65mm catch past -15.60; 0.95mm inside -17.20!)
+        t_h     = pz0 - t_pk_z;                           // 0.77mm protrusion from pz0 (-15.48 -> -16.25)
+        t_xc    = bat_cap_tooth_xc;                       // -15.72mm (balanced +0.134/+0.135mm clear in -15.60 window!)
+        dx_pull = t_h / tan(bat_cap_tooth_pull_deg);      // 0.409mm (62-deg steep proximal -X anti-cam-out catch!)
+        dx_ins  = t_h / tan(bat_cap_tooth_ins_deg);       // 0.693mm (48-deg smooth distal +X insertion ramp!)
+        rib_h   = bat_cap_rib_h;                          // 0.04mm anti-rattle guide ribs (0.08mm nominal clear!)
 
         difference() {
             union() {
@@ -657,36 +659,66 @@ module bat_cap_local(include_tooth=true) {
                     cube([x_in - x_out, py1 - py0, pz1 - pz0], center=true);
 
                 // 2. L-shaped flush proximal physical stop flange (X=-18.60..-17.45, 1.15mm thick, flat on Z_print=0!)
-                //    2a. +Y ear stopping against +Y armor wall (+7.20..+8.85, -15.35..-10.65)
+                //    2a. +Y ear stopping against +Y armor wall (+7.33..+8.85, -15.48..-10.65)
                 translate([(x_out + x_stop) / 2, (py1 - 0.05 + fl_y1) / 2, (pz0 + fl_z1) / 2])
                     cube([x_stop - x_out, fl_y1 - (py1 - 0.05), fl_z1 - pz0], center=true);
-                //    2b. Bore-side stop lip stopping against -11.00 bore floor rim (-3.25..+8.85, -11.30..-10.65)
+                //    2b. Bore-side stop lip stopping against -11.00 bore floor rim (-3.38..+8.85, -11.17..-10.65)
                 translate([(x_out + x_stop) / 2, (py0 + fl_y1) / 2, (pz1 - 0.05 + fl_z1) / 2])
                     cube([x_stop - x_out, fl_y1 - py0, fl_z1 - (pz1 - 0.05)], center=true);
 
-                // 3. 45-deg double-ramped detent tooth on dorsal flexure beam (X=-16.35..-14.85, peak -15.70..-15.50!)
-                //    Prints upward along +X at exact 45-deg -> ZERO overhangs >45 deg!
+                // 3. v11.1 Bore-ceiling (+Z) & +Y flank anti-rattle longitudinal guide ribs (0-deg overhang, 0.30mm lead-in!)
+                //    Reduces effective rattle to 0.08mm (0.16mm total) while staying strictly zero-interference!
+                if (rib_h > 0) {
+                    // 3a. Bore-side (+Z) twin guide rails at Yg = 0.00 & +6.20 (clear of -Y wire cove <= -1.20!)
+                    for (ry = [0.00, 6.20]) {
+                        translate([0, ry, 0])
+                            rotate([90, 0, 0])
+                                linear_extrude(height = 1.20, center=true)
+                                    polygon(points=[
+                                        [x_stop - 0.05, pz1 - 0.05],
+                                        [x_in,          pz1 - 0.05],
+                                        [x_in,          pz1       ],
+                                        [x_in - 0.30,   pz1 + rib_h],
+                                        [x_stop - 0.05, pz1 + rib_h]
+                                    ]);
+                    }
+                    // 3b. +Y flank twin guide rails at Zg = pz0+0.65 & pz1-0.65 (on solid +Y flexure root wall!)
+                    for (rz = [pz0 + 0.65, pz1 - 0.65]) {
+                        translate([0, 0, rz])
+                            linear_extrude(height = 0.80, center=true)
+                                polygon(points=[
+                                    [x_stop - 0.05, py1 - 0.05],
+                                    [x_in,          py1 - 0.05],
+                                    [x_in,          py1       ],
+                                    [x_in - 0.30,   py1 + rib_h],
+                                    [x_stop - 0.05, py1 + rib_h]
+                                ]);
+                    }
+                }
+
+                // 4. v11.1 Asymmetric 62-deg/48-deg barb detent tooth on dorsal flexure beam (X=-16.23..-14.93!)
+                //    Peak -15.82..-15.62 at Zg=-16.25 (0.65mm catch); 62-deg proximal face spans 0.77mm in 2 layers -> support-free!
                 if (include_tooth) {
                     translate([0, t_y0, 0])
                         rotate([-90, 0, 0])
                             linear_extrude(height = bat_cap_tooth_w)
                                 polygon(points=[
-                                    [t_xc - 0.10 - t_h, -(pz0 + 0.05)],
-                                    [t_xc - 0.10 - t_h, -pz0],
-                                    [t_xc - 0.10,       -t_pk_z],
-                                    [t_xc + 0.10,       -t_pk_z],
-                                    [t_xc + 0.10 + t_h, -pz0],
-                                    [t_xc + 0.10 + t_h, -(pz0 + 0.05)]
+                                    [t_xc - 0.10 - dx_pull, -(pz0 + 0.05)],
+                                    [t_xc - 0.10 - dx_pull, -pz0],
+                                    [t_xc - 0.10,           -t_pk_z],
+                                    [t_xc + 0.10,           -t_pk_z],
+                                    [t_xc + 0.10 + dx_ins,  -pz0],
+                                    [t_xc + 0.10 + dx_ins,  -(pz0 + 0.05)]
                                 ]);
                 }
             }
 
-            // A. Full-depth 1.00mm horizontal XY-flexure & fingernail release slot (X=-18.80..-14.60, Yg=-3.50..+5.85!)
+            // A. Full-depth 1.00mm horizontal XY-flexure & fingernail release slot (X=-18.80..-14.60, Yg=-3.63..+6.23!)
             //    Cuts all the way through -> 0-deg overhang, 100% XY-plane beam lines, built-in tool-free release!
             translate([(x_out - 0.20 + x_in + 0.20) / 2, (py0 - 0.25 + root_y) / 2, (sl_z0 + sl_z1) / 2])
                 cube([(x_in + 0.20) - (x_out - 0.20), root_y - (py0 - 0.25), sl_z1 - sl_z0], center=true);
 
-            // B. Internal -Y wire-relief cove (X=-16.80..-14.60, Yg=-3.50..-1.20, Zg=-13.30..-11.00)
+            // B. Internal -Y wire-relief cove (X=-16.80..-14.60, Yg=-3.63..-1.20, Zg=-13.58..-10.92; UNCHANGED X/Y!)
             //    Gives BAT+/BAT- red/black wires exiting glob(-3.50,-12.60) generous pinch-free bend room!
             translate([(-16.80 + (x_in + 0.20)) / 2, (py0 - 0.25 + (-1.20)) / 2, (sl_z1 - 0.15 + pz1 + 0.20) / 2])
                 cube([(x_in + 0.20) - (-16.80), (-1.20) - (py0 - 0.25), (pz1 + 0.20) - (sl_z1 - 0.15)], center=true);

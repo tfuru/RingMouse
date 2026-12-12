@@ -104,10 +104,10 @@ if (cutaway == 1) {
         translate([7.90 + 30, 0, 0]) cube([60, 90, 90], center=true);
     }
 } else if (cutaway == 10) {
-    // YZ Cross-section through X=-15.60mm: bat_cap 45-deg detent tooth locked in dorsal window + -X open wire tunnel!
+    // YZ Cross-section through X=-15.72mm: v11.1 bat_cap 0.65mm asymmetric detent tooth & guide ribs in dorsal window!
     difference() {
         render_scene();
-        translate([bat_cap_win_xc + 30, 0, 0]) cube([60, 90, 90], center=true);
+        translate([bat_cap_tooth_xc + 30, 0, 0]) cube([60, 90, 90], center=true);
     }
 } else {
     render_scene();
