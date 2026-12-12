@@ -26,7 +26,7 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
 ## 3. 前提
 
 1. **端末**：Android 12 以上（minSdk 31）。BLE 対応。USB デバッグ（無線デバッグ可）を有効にする。
-2. **ファームウェア**：Input State（[firmware 2-8](../board/firmware/README.md)）を書き込み済みであること。v0.5.0 作業中の版で、`make verify` と `make test` を確認済み。
+2. **ファームウェア**：Input State（[firmware 2-8](../../board/firmware/README.md)）を書き込み済みであること。v0.5.0 作業中の版で、`make verify` と `make test` を確認済み。
 3. **接続先は 1 台のみ**：RingMouse は同時に 1 つのホストにしか接続できません。**PC・Mac・別のスマホと接続中だと広告が止まり、このアプリから見えません。** 接続先の機器で RingMouse を切断してから実行してください。
 4. **ジョイスティック**：未配線だと、静止時の値がゼロ点の範囲外になり、中心の 2048 に固定されます。そのためカーソルが動き続け、通知レートも下がります（ファームウェアの未決事項）。
 
@@ -42,7 +42,7 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
 ### 手順
 
 ```bash
-cd app
+cd app/test_app
 flutter config --jdk-dir /opt/homebrew/opt/openjdk@17   # 初回のみ
 flutter doctor --android-licenses                        # 初回のみ（ライセンスに同意）
 flutter pub get
@@ -58,7 +58,7 @@ flutter run -d <端末ID>                                  # 接続した端末�
 ## 5. プロジェクト構成
 
 ```text
-app/
+app/test_app/
 ├── README.md                    # 本ファイル
 ├── pubspec.yaml
 ├── test/
@@ -117,10 +117,10 @@ app/
 
 | サービス | 特性 | 方向 | 内容 |
 | :--- | :--- | :--- | :--- |
-| RingMouse Input | Input State | Read / Notify | 13 バイト。50 Hz。暗号化不要（[firmware 2-8](../board/firmware/README.md)） |
-| RingMouse IMU | Data | Notify | 18 バイト（[firmware 2-7](../board/firmware/README.md)）。未実装 |
+| RingMouse Input | Input State | Read / Notify | 13 バイト。50 Hz。暗号化不要（[firmware 2-8](../../board/firmware/README.md)） |
+| RingMouse IMU | Data | Notify | 18 バイト（[firmware 2-7](../../board/firmware/README.md)）。未実装 |
 | RingMouse IMU | Config | Read / Write | `odr` と `state`。未実装 |
-| RingMouse Audio | Status / Control / Data | Read・Write・Notify | [firmware 2-5](../board/firmware/README.md)。未実装 |
+| RingMouse Audio | Status / Control / Data | Read・Write・Notify | [firmware 2-5](../../board/firmware/README.md)。未実装 |
 | Device Information（0x180A） | 製造元・型番・ファームウェア版 | Read | 標準の DIS |
 
 ### Input State の 13 バイト
@@ -176,5 +176,5 @@ app/
 
 ## 11. 関連ドキュメント
 
-- [board/firmware/README.md](../board/firmware/README.md)：Input State（2-8）、IMU（2-7）、音声（2-5）、自動化（6 節）
-- [board/firmware/docs/implementation_log.md](../board/firmware/docs/implementation_log.md)：実装の進捗
+- [board/firmware/README.md](../../board/firmware/README.md)：Input State（2-8）、IMU（2-7）、音声（2-5）、自動化（6 節）
+- [board/firmware/docs/implementation_log.md](../../board/firmware/docs/implementation_log.md)：実装の進捗
