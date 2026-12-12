@@ -6,6 +6,7 @@
 #include "config.h"
 #include "hid_mouse.h"
 #include "led.h"
+#include "log.h"
 
 namespace {
 
@@ -17,13 +18,13 @@ BLEHidAdafruit blehid;
 // BLE Advertising & Connection Callbacks
 // ----------------------------------------------------------------------------
 void onBleConnect(uint16_t connHandle) {
-  (void)connHandle;
+  LOG_INFO("ble", "connected handle=%u", static_cast<unsigned>(connHandle));
   triggerLedPulse(LED_GREEN, 350, millis());
 }
 
 void onBleDisconnect(uint16_t connHandle, uint8_t reason) {
-  (void)connHandle;
-  (void)reason;
+  LOG_INFO("ble", "disconnected handle=%u reason=0x%02x", static_cast<unsigned>(connHandle),
+           static_cast<unsigned>(reason));
   resetHidInputState();
   resetChordState();
 }
@@ -46,6 +47,7 @@ void startAdvertising() {
   Bluefruit.Advertising.setInterval(32, 244);  // 20ms fast, 152.5ms slow
   Bluefruit.Advertising.setFastTimeout(30);
   Bluefruit.Advertising.start(0);
+  LOG_INFO("ble", "advertising");
 }
 
 void bleInit() {
@@ -66,6 +68,7 @@ void bleInit() {
 
   // HID Mouse Service
   blehid.begin();
+  LOG_INFO("ble", "stack ready");
 }
 
 void clearBondsAndRepair() {
@@ -74,6 +77,7 @@ void clearBondsAndRepair() {
   if (Bluefruit.connected()) {
     Bluefruit.disconnect(Bluefruit.connHandle());
   }
+  LOG_INFO("ble", "bonds cleared");
   startAdvertising();
 }
 

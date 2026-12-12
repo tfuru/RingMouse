@@ -39,3 +39,6 @@ shell/gcode/
 # EasyEDA / Circuit temporary files
 board/circuit/*.bak
 board/circuit/tmp/
+
+# Firmware automation output (serial logs, test/build results)
+board/firmware/logs/

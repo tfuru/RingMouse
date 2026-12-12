@@ -6,6 +6,7 @@
 #include "buttons.h"
 #include "config.h"
 #include "hid_mouse.h"
+#include "log.h"
 
 namespace {
 
@@ -67,6 +68,7 @@ void processMouseHid(uint32_t now, float joyX, float joyY, bool joyActive, bool 
   if (g_pendingTapMask != 0 && !chordBusy) {
     uint8_t tapMask = g_pendingTapMask;
     g_pendingTapMask = 0;
+    LOG_DEBUG("hid", "tap flush mask=0x%02x", static_cast<unsigned>(tapMask));
     bleSendMouseReport(static_cast<uint8_t>(g_lastButtonsMask | tapMask), 0, 0, 0, 0);
     delay(6);
     bleSendMouseReport(g_lastButtonsMask, 0, 0, 0, 0);

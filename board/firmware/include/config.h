@@ -55,6 +55,7 @@ constexpr uint32_t DEBOUNCE_MS        = 15;
 constexpr uint32_t CHORD_DEFER_MS     = 40;    // Brief window to prevent stray click on L+R chord
 constexpr uint32_t REPORT_INTERVAL_MS = 12;    // ~83 Hz HID report rate
 constexpr uint32_t LONG_PRESS_PAIR_MS = 2500;  // Hold Left+Right >= 2.5s -> clear bonds & re-pair
+constexpr uint32_t INPUT_STATE_HZ     = 50;    // Input State GATT notify rate (firmware README 2-8)
 
 // Analog cursor & scroll speeds (per REPORT_INTERVAL_MS tick at full stick deflection)
 constexpr float    CURSOR_SPEED_MAX   = 16.0f; // Max pixels per 12ms tick at full throw

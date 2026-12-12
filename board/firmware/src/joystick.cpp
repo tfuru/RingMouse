@@ -3,6 +3,7 @@
 
 #include "config.h"
 #include "joystick.h"
+#include "log.h"
 
 namespace {
 
@@ -11,6 +12,7 @@ float g_joyCenterX = 2048.0f;
 float g_joyCenterY = 2048.0f;
 float g_joyFiltX   = 0.0f;
 float g_joyFiltY   = 0.0f;
+JoystickSample g_sample = {0, 0, 0.0f, 0.0f, false};
 
 void transformAnalogDirection(float rawX, float rawY, float& outX, float& outY) {
   constexpr float kDegToRad = 3.14159265f / 180.0f;
@@ -59,10 +61,18 @@ void initJoystickAndCalibrate() {
   float cy = static_cast<float>(sumY) / static_cast<float>(kCalSamples);
 
   // Guard against boot while stick is held off-center
-  g_joyCenterX = (cx >= 1200.0f && cx <= 2900.0f) ? cx : 2048.0f;
-  g_joyCenterY = (cy >= 1200.0f && cy <= 2900.0f) ? cy : 2048.0f;
+  bool okX = (cx >= 1200.0f && cx <= 2900.0f);
+  bool okY = (cy >= 1200.0f && cy <= 2900.0f);
+  g_joyCenterX = okX ? cx : 2048.0f;
+  g_joyCenterY = okY ? cy : 2048.0f;
   g_joyFiltX   = 0.0f;
   g_joyFiltY   = 0.0f;
+
+  LOG_INFO("joy", "center x=%d y=%d (measured %d,%d)", static_cast<int>(g_joyCenterX),
+           static_cast<int>(g_joyCenterY), static_cast<int>(cx), static_cast<int>(cy));
+  if (!okX || !okY) {
+    LOG_WARN("joy", "center out of range, fallback to 2048");
+  }
 }
 
 bool readAnalogJoystick(float& outX, float& outY) {
@@ -88,7 +98,14 @@ bool readAnalogJoystick(float& outX, float& outY) {
   g_joyFiltY += JOY_EMA_ALPHA * (rotY - g_joyFiltY);
 
   float mag = sqrtf(g_joyFiltX * g_joyFiltX + g_joyFiltY * g_joyFiltY);
-  if (mag <= JOY_DEADZONE) {
+  bool active = mag > JOY_DEADZONE;
+  g_sample.rawX  = static_cast<uint16_t>(adcX + 0.5f);
+  g_sample.rawY  = static_cast<uint16_t>(adcY + 0.5f);
+  g_sample.filtX = g_joyFiltX;
+  g_sample.filtY = g_joyFiltY;
+  g_sample.active = active;
+
+  if (!active) {
     outX = 0.0f;
     outY = 0.0f;
     return false;
@@ -100,4 +117,8 @@ bool readAnalogJoystick(float& outX, float& outY) {
   outX = (g_joyFiltX / mag) * curved;
   outY = (g_joyFiltY / mag) * curved;
   return true;
+}
+
+const JoystickSample& joystickSample() {
+  return g_sample;
 }

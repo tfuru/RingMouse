@@ -1,25 +1,41 @@
 #include <Arduino.h>
+#include <nrf.h>
 
 #include "app_state.h"
 #include "ble_link.h"
 #include "buttons.h"
 #include "config.h"
 #include "hid_mouse.h"
+#include "input_service.h"
+#include "input_state.h"
 #include "joystick.h"
 #include "led.h"
+#include "log.h"
 
 namespace {
+
+constexpr uint32_t kHeartbeatMs = 5000;
+constexpr uint32_t kLoopStallMs = 30;
+
+uint32_t g_resetReason  = 0;
+bool     g_bootLogged   = false;
+uint32_t g_lastLoopMs   = 0;
+uint32_t g_maxLoopMs    = 0;
+uint32_t g_heartbeatMs  = 0;
 
 void applyChordEvent(ChordEvent event, uint32_t now) {
   switch (event) {
     case ChordEvent::Started:
+      LOG_DEBUG("chord", "start");
       clearPendingTap();
       break;
     case ChordEvent::ToggleMode:
       switchInputMode();
+      LOG_INFO("mode", "%s", (currentInputMode() == InputMode::Scroll) ? "scroll" : "cursor");
       triggerLedPulse((currentInputMode() == InputMode::Scroll) ? LED_BLUE : LED_GREEN, 250, now);
       break;
     case ChordEvent::PairReset:
+      LOG_INFO("chord", "long press: clear bonds and re-pair");
       clearBondsAndRepair();
       triggerLedPulse(LED_BLUE, 600, now);
       break;
@@ -28,19 +44,84 @@ void applyChordEvent(ChordEvent event, uint32_t now) {
   }
 }
 
+// The host may not be reading at power-up, so the boot line is printed once the
+// serial port is first opened instead of in setup().
+void logBootOnce() {
+  if (g_bootLogged || !Serial) {
+    return;
+  }
+  g_bootLogged = true;
+  LOG_INFO("boot", "fw=%s model=%s name=%s reset=0x%08lx", RINGMOUSE_FW_VERSION,
+           BLE_MODEL_NAME, BLE_DEVICE_NAME, static_cast<unsigned long>(g_resetReason));
+}
+
+void logHeartbeat(uint32_t now) {
+  if ((now - g_heartbeatMs) < kHeartbeatMs) {
+    return;
+  }
+  g_heartbeatMs = now;
+  LOG_INFO("hb", "up=%lus conn=%d mode=%s loop_max=%lums log_drop=%lu in_tx=%lu in_fail=%lu",
+           static_cast<unsigned long>(now / 1000), bleConnected() ? 1 : 0,
+           (currentInputMode() == InputMode::Scroll) ? "scroll" : "cursor",
+           static_cast<unsigned long>(g_maxLoopMs),
+           static_cast<unsigned long>(logDroppedCount()),
+           static_cast<unsigned long>(inputTxCount()),
+           static_cast<unsigned long>(inputTxFailCount()));
+  g_maxLoopMs = 0;
+}
+
+// Builds the Input State snapshot from the values produced in this loop.
+void publishInputState(uint32_t now) {
+  const JoystickSample& js = joystickSample();
+
+  InputSnapshot snap{};
+  snap.leftPressed  = leftPressed();
+  snap.rightPressed = rightPressed();
+  snap.chordActive  = chordActive();
+  snap.pairArmed    = chordPairArmed();
+  snap.scrollMode   = (currentInputMode() == InputMode::Scroll);
+  snap.joyActive    = js.active;
+  snap.rawX         = js.rawX;
+  snap.rawY         = js.rawY;
+  snap.normX        = toNorm1000(js.filtX);
+  snap.normY        = toNorm1000(js.filtY);
+  snap.tsMs         = static_cast<uint16_t>(now & 0xFFFF);
+
+  inputServiceTick(now, snap);
+}
+
 }  // namespace
 
 void setup() {
+  g_resetReason        = NRF_POWER->RESETREAS;
+  NRF_POWER->RESETREAS = 0xFFFFFFFF;  // write-1-to-clear
+  logInit();
+
   initStatusLed();
   initButtons();
   initJoystickAndCalibrate();
 
   bleInit();
+  inputServiceInit();
   startAdvertising();
 }
 
 void loop() {
   uint32_t now = millis();
+
+  if (g_lastLoopMs != 0) {
+    uint32_t period = now - g_lastLoopMs;
+    if (period > g_maxLoopMs) {
+      g_maxLoopMs = period;
+    }
+    if (period > kLoopStallMs) {
+      LOG_WARN("perf", "loop stall %lums", static_cast<unsigned long>(period));
+    }
+  }
+  g_lastLoopMs = now;
+
+  logBootOnce();
+  logHeartbeat(now);
 
   pollButtons(now);
   float joyX = 0.0f;
@@ -55,6 +136,7 @@ void loop() {
 
   processMouseHid(now, joyX, joyY, joyActive, chordActive());
   updateStatusLed(now, chordPairArmed(), currentInputMode(), bleConnected());
+  publishInputState(now);
 
   // Light sleep tick between polls
   delay(4);

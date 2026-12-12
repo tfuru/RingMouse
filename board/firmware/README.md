@@ -3,7 +3,7 @@
 本ドキュメントは、RingMouse のマイコンファームウェアの開発環境・機能仕様・ビルド手順を定義します。
 
 - **実装済み：v0.4.0**（BLE HID マウス、アナログカーソル・比例スクロール、左右同時押しジェスチャ）
-- **仕様策定：v0.5.0**（録音、音声ファイル取得、電源管理、IMU データ送信）。「未実装」と明記した項目は v0.5.0 の対象です。
+- **仕様策定：v0.5.0**（録音、音声ファイル取得、電源管理、IMU データ送信、入力状態の送信）。「未実装」と明記した項目は v0.5.0 の対象です。
 
 ---
 
@@ -49,7 +49,7 @@
 
 ### 2-3. BLE HID・ステータス表示
 
-- **BLE プロファイル**：HID over GATT（Mouse Report：`buttons`, `dx`, `dy`, `wheel`, `pan`）と DIS を搭載します。ダミーの残量アイコンを防ぐため `BLEBas` は搭載しません。音声 GATT サービス（2-5）と IMU GATT サービス（2-7）を同じ接続に追加します（v0.5.0）。
+- **BLE プロファイル**：HID over GATT（Mouse Report：`buttons`, `dx`, `dy`, `wheel`, `pan`）と DIS を搭載します。ダミーの残量アイコンを防ぐため `BLEBas` は搭載しません。音声 GATT サービス（2-5）、IMU GATT サービス（2-7）、入力状態の GATT サービス（2-8）を同じ接続に追加します（v0.5.0）。
 - **RGB LED ステータス表示**（コモンアノード：LOW で点灯）：
   - 青連続点灯（左右同時押し `≧ 2.5秒`）：ペアリングリセット待機（離すとボンド消去＆再ペアリング）
   - 青点滅：アドバタイジング中（ペアリング待機）
@@ -73,7 +73,7 @@
 アプリ側の仕様は未決定です。本節は、ファームウェアが提供する仕様のみを定義します。
 
 - **サービス**：`RingMouse Audio`（128-bit UUID は実装時に生成）
-- **接続条件**：ボンド（暗号化）済みのリンクのみ。未暗号化の読み書きは拒否します。
+- **接続条件**：暗号化は不要です（ペアリングなしで読み書きできます）。
 - **取得方式**：アプリ主導（pull）。録音完了時の自動送信はしません。
 - **形式**：IMA ADPCM WAV のみ（RIFF、fmt タグ `0x0011`、16 kHz、モノラル、4 bit、`fact` チャンク付き）。
 
@@ -107,7 +107,7 @@
 - **既定値**：出力データレート 50 Hz、加速度 ±4 g、角速度 ±500 dps（案）。
 - **単位**：加速度は `int16` [mg]、角速度は `int16` [0.1 dps]。
 - **サービス**：`RingMouse IMU`（128-bit UUID は実装時に生成）
-- **接続条件**：ボンド（暗号化）済みのリンクのみ（音声と同じ方針）。
+- **接続条件**：暗号化は不要です（ペアリングなしで購読・読み書きできます）。
 
 | 名称 | 方向 | 内容 |
 | :--- | :--- | :--- |
@@ -121,26 +121,66 @@
 - **HID との関係**：カーソル・スクロール処理とは独立して動作します。
 - **電池**：IMU の消費電流は P9 で実測して記録します。
 
+### 2-8. 入力状態の GATT（v0.5.0・未実装）
+
+ジョイスティックとボタンの状態を、接続中のアプリへ送信します（確認・デバッグ用）。HID の動きは変えません。
+
+- **サービス**：`RingMouse Input`（128-bit UUID は実装時に生成）
+- **接続条件**：暗号化は不要です。
+- **送信**：購読中のみ、50 Hz で Notify します。Read は最新の値を返します。
+- **ペイロード**：13 バイト（リトルエンディアン）。MTU 23 の上限（ペイロード 20 バイト）に収まります。
+
+| オフセット | 名前 | 型 | 内容 |
+| :-- | :--- | :-- | :--- |
+| 0 | seq | u16 | 送信ごとに +1（欠落検出） |
+| 2 | flags | u8 | bit0 左・bit1 右・bit2 同時押し中・bit3 ペアリング待機・bit4 スクロールモード・bit5 ジョイスティック有効（デッドゾーン外） |
+| 3 | rawX | u16 | ADC 生値（12 bit） |
+| 5 | rawY | u16 | ADC 生値（12 bit） |
+| 7 | normX | i16 | 回転・EMA 後の値 × 1000（デッドゾーン前） |
+| 9 | normY | i16 | 同上 |
+| 11 | ts | u16 | 起動からの ms（下位 16 bit） |
+
+- **電池**：購読中だけ送信するため、差を P4 で実測して記録します。
+- **前提**：HID の送信と競合しないことを、クリック 100 回の回帰試験で確認します。
+
 ---
 
 ## 3. ファイル構成・ビルド＆書き込み手順
 
 ```text
 board/firmware/
-├── platformio.ini       # Seeed Studio XIAO nRF52840 Sense Plus (Adafruit nRF52 Core) 設定
-├── Makefile             # build / upload / monitor / clean コマンドラッパー
+├── platformio.ini       # Seeed Studio XIAO nRF52840 Sense Plus (Adafruit nRF52 Core) 設定。[env:native] はホスト単体テスト用
+├── Makefile             # build / upload / monitor / clean / test / check / flash / log / verify
+├── tools/
+│   └── devloop.py       # 自動化：テスト・ビルド・書き込み・ログ取得・検証（6 節）
+├── test/
+│   └── test_input_logic/  # ホストで実行する単体テスト（デバウンス・同時押し）
+├── logs/                # 自動化の出力（シリアルログ・結果 JSON。Git 管理外）
 ├── include/
-│   └── config.h         # ピンアサイン・ADA-2765 定数・ジェスチャ定数・録音/GATT/IMU 定数（v0.5.0）
+│   ├── config.h         # ピンアサイン・ADA-2765 定数・ジェスチャ定数・録音/GATT/IMU/入力 定数（v0.5.0）
+│   ├── app_state.h      # 列挙型（入力モード・同時押しの段階）
+│   ├── input_logic.h    # デバウンス・同時押しの純粋ロジック（Arduino 非依存）
+│   ├── buttons.h        # ボタン入力と同時押しの接点
+│   ├── joystick.h       # ジョイスティックの校正と読み取り
+│   ├── hid_mouse.h      # HID マウスレポート
+│   ├── led.h            # RGB LED の表示
+│   ├── ble_link.h       # BLE 初期化・広告・接続
+│   └── log.h            # シリアルログ（RM_LOG_LEVEL で段階を指定）
 └── src/
-    ├── main.cpp         # setup / loop のみ（v0.5.0 で分割）
+    ├── main.cpp         # setup / loop（P1 で分割済み）
+    ├── log.cpp          # シリアルログ（時刻・段階・タグ付き）
+    ├── input_logic.cpp  # 純粋ロジックの実装（テスト対象）
     ├── joystick.cpp     # SAADC・ゼロ点補正・カーソル／スクロール変換
-    ├── buttons.cpp      # デバウンス・同時押し・3 回押し判定
-    ├── hid_mouse.cpp    # HID レポート送信
-    ├── audio.cpp        # PDM 録音・ADPCM エンコード・RAM 保持
-    ├── audio_service.cpp# 音声 GATT（Status / Control / Data）
-    ├── imu.cpp          # LSM6DS3TR-C 初期化・サンプリング・単位変換
-    ├── imu_service.cpp  # IMU GATT（Data / Config）
-    └── power.cpp        # System OFF・自動 OFF
+    ├── buttons.cpp      # デバウンス・同時押しの接続
+    ├── hid_mouse.cpp    # HID レポート送信・Tap 取り込み
+    ├── led.cpp          # RGB LED の優先順位と点滅
+    ├── ble_link.cpp     # BLE 初期化・広告・接続コールバック
+    ├── audio.cpp        # PDM 録音・ADPCM エンコード・RAM 保持（v0.5.0）
+    ├── audio_service.cpp# 音声 GATT（Status / Control / Data）（v0.5.0）
+    ├── imu.cpp          # LSM6DS3TR-C 初期化・サンプリング・単位変換（v0.5.0）
+    ├── imu_service.cpp  # IMU GATT（Data / Config）（v0.5.0）
+    ├── input_service.cpp# 入力状態 GATT（v0.5.0）
+    └── power.cpp        # System OFF・自動 OFF（v0.5.0）
 ```
 
 - **版数の定義**：`RINGMOUSE_FW_VERSION` は `platformio.ini` に一本化します（v0.5.0 で `config.h` の既定値を削除）。
@@ -149,10 +189,12 @@ board/firmware/
 
 ```bash
 make build    # ビルド（PlatformIO）
-make upload   # USB-C 書き込み
+make upload   # USB-C 書き込み（DFU）
 make monitor  # シリアルモニター
 make clean    # クリーン
 ```
+
+自動化の詳細は 6 節を参照してください。
 
 #### config.h の追加定数（v0.5.0 案）
 
@@ -168,6 +210,9 @@ make clean    # クリーン
 | `IMU_I2C_ADDR` | `0x6A` | LSM6DS3TR-C |
 | `IMU_ODR_DEFAULT_HZ` | `50` | 既定の出力データレート [Hz] |
 | `IMU_SAMPLE_LEN` | `18` | 1 サンプルのバイト数 |
+| `INPUT_STATE_HZ` | `50` | 入力状態の送信レート [Hz] |
+| `INPUT_STATE_LEN` | `13` | 入力状態の 1 パケットのバイト数 |
+| `RM_LOG_LEVEL`（`platformio.ini`） | `2` | ログの段階（0 ERROR・1 WARN・2 INFO・3 DEBUG） |
 
 ---
 
@@ -175,19 +220,23 @@ make clean    # クリーン
 
 | 試験 | 合格条件 | 結果 |
 | :--- | :--- | :--- |
+| 単体テスト | デバウンスと同時押しの判定（7 件）。ホストで実行 | 合格（`make test`） |
+| ログ | 起動後に `boot` と 5 秒ごとの `hb` が出る（`make verify`） | 合格（`boot` 1・`hb` 2 を 12 秒で確認） |
 | 回帰 | カーソル・スクロール・クリック・ペアリングが v0.4.0 と同等 | 未実施 |
 | 3 回押し | 単押し・ダブル押しで録音が始まらない。3 回押しで開始・停止する | 未実施 |
 | 録音 | 10 秒で自動停止する。波形を確認する | 未実施 |
 | ADPCM | PC 側でデコードし、音声が聞き取れる | 未実施 |
 | 取得 | 全パケットの CRC32 が一致する。転送時間を記録する | 未実施 |
 | 併用 | 録音中の右クリック、送信中のカーソル操作が動く | 未実施 |
-| 認証 | 未ボンドの接続から `GET` が拒否される | 未実施 |
+| 認証 | ペアリングなしで GATT の読み書きと購読ができる | 合格（Pixel 9 で接続・読み出し・購読を確認。ペアリングは発生せず） |
 | OFF・復帰 | 録音後の OFF・復帰で RAM の録音が消えることを確認（仕様どおり） | 未実施 |
 | 電力 | 待機・録音・送信時の消費電流を計測する | 未実施 |
 | IMU 開始・停止 | Data の Notify 有効化で IMU 電源 ON・送信開始、無効化・切断で停止する | 未実施 |
 | IMU 単位 | 静止時に重力方向の加速度が約 ±1000 mg、角速度が約 0 になる | 未実施 |
 | IMU 欠落 | 設定した ODR の周期で届き、`seq` の欠番がない | 未実施 |
 | IMU 未検出 | センサー未接続時に `state = 2` になり、Notify を送らない | 未実施 |
+| 入力状態 レイアウト | 13 バイトのエンコードが 2-8 の表どおり（ホストで検証） | 合格（`make test` の `test_input_state` 5 件） |
+| 入力状態 送信 | 購読中は 50 Hz ±5% で届き、購読解除で止まる | NG（10.0 Hz）。ジョイスティック未調整のため、ゼロ点が範囲外で中心 2048 に固定され、HID レポートが連続送信される。ハードウェア調整後に再測定 |
 
 ---
 
@@ -195,15 +244,54 @@ make clean    # クリーン
 
 1. 自動 OFF までの時間（`IDLE_OFF_MS`）
 2. Sense Plus 向けの PlatformIO board ID
-3. Adafruit Bluefruit での音声 GATT の実装可否と、Android の HID 併用（P5 で検証）
+3. Adafruit Bluefruit での音声 GATT の実装可否と、Android の HID 併用（実装計画 P3・スパイク S3 で検証）
 4. `D7` / `D8` による System OFF の復帰（GPIO 検出の実装と検証）
 5. IMU の `SDA` ピン（`P0.07` / `P0.23`）の実機確認
 6. Arduino 側での内部 I2C の利用方法（専用の TWIM インスタンスとピン指定）
 7. 既定の出力データレート（50 Hz）と消費電力の実測による見直し
+8. ATT MTU の上限：Android（Pixel 9）から `requestMtu(247)` を要求しても交渉結果は 23 だった。デバイス側の最大 MTU 設定を確認して上げる（音声転送の速度に直結）
 
 ---
 
-## 6. 変更履歴
+## 6. 自動開発・ログ
 
-- **v0.5.0（仕様策定中）**：録音（RAM 1 件、ADPCM 10 秒）、D7 の 3 回押しによる録音トリガー、音声 GATT による取得、System OFF による電源管理、IMU データの GATT 配信（既定 50 Hz・18 B/サンプル）を追加。
+`board/firmware/` で実行します。ハードウェアなしで実行できるのは `test` と `build` です。
+
+| コマンド | 内容 |
+| :--- | :--- |
+| `make test` | ホストで単体テストを実行（`pio test -e native`） |
+| `make build` | 実機向けにビルド |
+| `make check` | テストとビルドを実行。結果を `logs/last_test.json`・`logs/last_build.json` に保存 |
+| `make flash [PORT=/dev/cu.usbmodemXXXX]` | USB（DFU）で書き込み。ポートを省略すると自動検出 |
+| `make log [SECONDS=10]` | シリアルログを取得し、`logs/serial_<日時>.log` に保存 |
+| `make verify [SECONDS=10]` | 書き込み → ログ取得 → 必須タグ（`boot`・`hb`）と `ERROR` の有無を検証。結果は `logs/last_verify.json` |
+
+ログの形式は次のとおりです。
+
+```text
+[<ms>] <LEVEL> <tag>: <message>
+```
+
+- **段階**：`ERROR` / `WARN` / `INFO` / `DEBUG`。`platformio.ini` の `RM_LOG_LEVEL` で切り替えます（既定 `2` = INFO。`3` にすると DEBUG を含みます）。
+- **主なタグ**：
+
+| タグ | 段階 | 内容 |
+| :-- | :-- | :--- |
+| boot | INFO | ファームウェア版・機器名・リセット理由（シリアルが接続された時に 1 回） |
+| hb | INFO | 5 秒ごとの状態（稼働時間・接続・モード・ループの最大周期・ログ欠落数） |
+| btn | INFO | ボタンの押下・離上 |
+| chord | INFO / DEBUG | 同時押し（開始は DEBUG、ペアリング初期化は INFO） |
+| mode | INFO | カーソル／スクロールの切替 |
+| ble | INFO | 広告の開始、接続・切断（ハンドルと理由）、ボンド消去 |
+| joy | INFO / WARN | 起動時のゼロ点、範囲外のフォールバック |
+| perf | WARN | ループの停止（30 ms 超） |
+
+- **欠落**：送信が追いつかないときはログを書かずに数えます（`log_drop`）。HID の処理を止めないためです。
+- **単体テスト**：`test/test_input_logic/` が、デバウンスと同時押しの判定を検証します。
+
+---
+
+## 7. 変更履歴
+
+- **v0.5.0（仕様策定中）**：録音（RAM 1 件、ADPCM 10 秒）、D7 の 3 回押しによる録音トリガー、音声 GATT による取得、System OFF による電源管理、IMU データの GATT 配信（既定 50 Hz・18 B/サンプル）を追加。入力状態の GATT（50 Hz・13 B）を追加。ログ出力、純粋ロジックの分離、ホスト単体テスト、自動化（`make check` / `verify`）を追加。音声・IMU・入力の GATT は暗号化を不要に変更。
 - **v0.4.0**：BLE HID マウス、360° アナログカーソル、比例スクロール、起動時ゼロ点補正、左右同時押しジェスチャ。

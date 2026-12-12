@@ -2,6 +2,7 @@
 
 #include "buttons.h"
 #include "config.h"
+#include "log.h"
 
 DebouncedInput g_btnLeft  = {PIN_BTN_LEFT,  true, false, false, 0, 0, false, false};
 DebouncedInput g_btnRight = {PIN_BTN_RIGHT, true, false, false, 0, 0, false, false};
@@ -11,12 +12,8 @@ namespace {
 DebouncedInput* const kAllButtons[] = {
     &g_btnLeft, &g_btnRight,
 };
-
-struct ChordState {
-  bool       active;
-  ChordStage stage;
-  uint32_t   sinceMs;
-};
+const char* const kButtonNames[] = {"left", "right"};
+constexpr size_t kButtonCount = sizeof(kAllButtons) / sizeof(kAllButtons[0]);
 
 ChordState g_chord = {false, ChordStage::None, 0};
 
@@ -36,60 +33,34 @@ void initButtons() {
 }
 
 void pollButtons(uint32_t now) {
-  for (DebouncedInput* in : kAllButtons) {
-    in->justPressed  = false;
-    in->justReleased = false;
-
+  for (size_t i = 0; i < kButtonCount; ++i) {
+    DebouncedInput* in = kAllButtons[i];
     bool rawPressed = (digitalRead(in->pin) == LOW);
-    if (rawPressed != in->lastRawState) {
-      in->lastRawState = rawPressed;
-      in->lastBounceMs = now;
+    debounceUpdate(*in, rawPressed, now, DEBOUNCE_MS);
+    if (in->justPressed) {
+      LOG_INFO("btn", "%s down", kButtonNames[i]);
     }
-
-    if ((now - in->lastBounceMs) >= DEBOUNCE_MS && rawPressed != in->stableState) {
-      in->stableState = rawPressed;
-      if (rawPressed) {
-        in->pressedSinceMs = now;
-        in->justPressed    = true;
-      } else {
-        in->justReleased = true;
-      }
+    if (in->justReleased) {
+      LOG_INFO("btn", "%s up", kButtonNames[i]);
     }
   }
 }
 
 // ----------------------------------------------------------------------------
-// Simultaneous Left + Right Chord State Machine
-//   - Release < 2.5s : Toggle Cursor <-> Scroll Mode
-//   - Release >= 2.5s: Clear BLE bonds & enter fresh pairing mode
+// Simultaneous Left + Right Chord (state machine lives in input_logic)
 // ----------------------------------------------------------------------------
 ChordResult updateChord(uint32_t now) {
   bool bothPressed  = g_btnLeft.stableState && g_btnRight.stableState;
   bool bothReleased = !g_btnLeft.stableState && !g_btnRight.stableState;
+  return chordUpdate(g_chord, bothPressed, bothReleased, now, LONG_PRESS_PAIR_MS);
+}
 
-  if (!g_chord.active && bothPressed) {
-    g_chord.active  = true;
-    g_chord.stage   = ChordStage::Armed;
-    g_chord.sinceMs = now;
-    return {true, ChordEvent::Started};
-  }
+bool leftPressed() {
+  return g_btnLeft.stableState;
+}
 
-  if (g_chord.active) {
-    if (bothPressed && (now - g_chord.sinceMs) >= LONG_PRESS_PAIR_MS) {
-      g_chord.stage = ChordStage::PairArmed;
-    }
-
-    if (bothReleased) {
-      ChordStage stage = g_chord.stage;
-      g_chord.active = false;
-      g_chord.stage  = ChordStage::None;
-      return {true, (stage == ChordStage::PairArmed) ? ChordEvent::PairReset
-                                                     : ChordEvent::ToggleMode};
-    }
-    return {true, ChordEvent::None};
-  }
-
-  return {false, ChordEvent::None};
+bool rightPressed() {
+  return g_btnRight.stableState;
 }
 
 bool chordActive() {
@@ -97,7 +68,7 @@ bool chordActive() {
 }
 
 bool chordPairArmed() {
-  return g_chord.active && g_chord.stage == ChordStage::PairArmed;
+  return isPairArmed(g_chord);
 }
 
 void resetChordState() {
