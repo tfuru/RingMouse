@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RingMouse — 中指に装着する指輪型 Bluetooth マウス</title>
+  <meta name="description" content="RingMouse は、中指に装着して親指で操作する超小型 Bluetooth（BLE HID）指輪型マウス。アナログジョイスティックによる 360° 滑らかな移動と比例速度制御を実現します。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#hero">RingMouse</a>
+    <nav class="site-nav" aria-label="主要セクション">
+      <a href="#features">特徴</a>
+      <a href="#how">使い方</a>
+      <a href="#specs">スペック</a>
+      <a href="#gallery">ギャラリー</a>
+      <a class="nav-buy" href="#buy">購入</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <section id="hero" class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy reveal">
+        <p class="eyebrow">指に装着する超小型 BLE マウス</p>
+        <h1>中指に装着。<br>親指で操作する。</h1>
+        <p class="lead">
+          RingMouse は、右手・中指に装着して親指で操作する超小型 Bluetooth（BLE HID）指輪型マウスです。
+          アナログジョイスティックによる滑らかな斜め移動と比例速度制御で、机上がなくても、どんな姿勢でも直感的にカーソルを動かせます。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#buy">購入する</a>
+          <a class="btn btn-ghost" href="#specs">スペックを見る</a>
+        </div>
+      </div>
+      <figure class="hero-visual reveal">
+        <img src="assets/concept.jpg" alt="RingMouse のコンセプトイメージ。中指への装着イメージと C 字型オープンリング／バンド調整式の 2 種類のデザイン案">
+        <figcaption>左：中指への装着イメージ ／ 右：C字型オープンリング・バンド調整式のデザイン案</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 特徴 -->
+  <section id="features" class="section">
+    <div class="container">
+      <h2 class="section-title reveal">特徴</h2>
+      <div class="feature-grid">
+        <article class="feature-card reveal">
+          <h3>360° アナログジョイスティック</h3>
+          <p>Adafruit <strong>ADA-2765</strong> の小型アナログジョイスティック。どの方向へも連続してカーソルを動かせ、倒した量がそのまま移動速度になります。</p>
+        </article>
+        <article class="feature-card reveal">
+          <h3>比例速度制御</h3>
+          <p>少し傾ければゆっくり、大きく傾けば速く。指数応答カーブで、精密なポインティングから大がかりな移動までなめらかに操作できます。</p>
+        </article>
+        <article class="feature-card reveal">
+          <h3>Bluetooth BLE HID</h3>
+          <p>ドングル不要。PC・タブレット・スマートフォンへそのまま接続できます（macOS / Windows / iPadOS / Android）。</p>
+        </article>
+        <article class="feature-card reveal">
+          <h3>ネジレス 4 パーツ・ケース</h3>
+          <p>FDM 3D プリントのケースはネジなしで組み立て。バッテリー交換も XIAO board の着脱も工具なしで行えます。</p>
+        </article>
+        <article class="feature-card reveal">
+          <h3>LiPo 常時給電</h3>
+          <p>3.7 V / 70 mAh のリチウムポリマーバッテリーを内蔵。1 回の充電で約 14〜35 時間の連続稼働が見込まれます。</p>
+        </article>
+        <article class="feature-card reveal">
+          <h3>USB-C 充電＆書込み</h3>
+          <p>背面の USB Type-C から充電（50 mA 固定）とファームウェア更新の両方が行えます。ケーブルはケースのサドルへ差し込むだけ。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 使い方 -->
+  <section id="how" class="section section-alt">
+    <div class="container">
+      <h2 class="section-title reveal">使い方</h2>
+      <p class="section-lead reveal">
+        親指でジョイスティックを傾けるだけでカーソルが移動。タクトスイッチ 2 つでクリック、左右同時押しでモード切替と再ペアリングを行います。
+      </p>
+      <div class="how-grid">
+        <div class="how-item reveal">
+          <h3>ジョイスティック（親指）</h3>
+          <ul>
+            <li><strong>通常モード</strong>：360° 連続カーソル移動（斜め入力・傾き量比例速度）</li>
+            <li><strong>スクロールモード</strong>：倒し量で速度が連続可变な縦・横スクロール</li>
+          </ul>
+        </div>
+        <div class="how-item reveal">
+          <h3>タクトスイッチ ×2</h3>
+          <ul>
+            <li><strong>上側</strong>：左クリック（押し続けでドラッグ）</li>
+            <li><strong>下側</strong>：右クリック</li>
+          </ul>
+        </div>
+        <div class="how-item reveal">
+          <h3>左右同時押しジェスチャ</h3>
+          <ul>
+            <li><strong>短押し（〜2.5 秒）で離す</strong>：スクロールモード切替</li>
+            <li><strong>長押し（2.5〜5 秒・青点灯）で離す</strong>：BLE ボンド消去＆再ペアリング</li>
+          </ul>
+        </div>
+      </div>
+      <p class="how-note reveal">起動時は自動でゼロ点を補正し、円形デッドゾーンと任意角ソフト回転で安定した操作を保証します。</p>
+    </div>
+  </section>
+
+  <!-- スペック -->
+  <section id="specs" class="section">
+    <div class="container">
+      <h2 class="section-title reveal">デバイススペック</h2>
+      <div class="spec-wrap reveal">
+        <table class="spec-table">
+          <caption>RingMouse 主要スペック（回路・基板 v11.0 ／ ファームウェア v0.4.0 準拠）</caption>
+          <tbody>
+            <tr><th scope="row">中核ボード</th><td>Seeed Studio XIAO nRF52840 Sense Plus（21.0 × 17.8 mm）</td></tr>
+            <tr><th scope="row">無線方式</th><td>Bluetooth LE 5.4 ／ BLE HID マウス（技適 222-257139）</td></tr>
+            <tr><th scope="row">ポインタ入力</th><td>小型アナログジョイスティック Adafruit ADA-2765（2 軸 10 kΩ ポテンショ）</td></tr>
+            <tr><th scope="row">クリック入力</th><td>タクトスイッチ ×2（上：左クリック／下：右クリック）</td></tr>
+            <tr><th scope="row">バッテリー</th><td>XL 401025 LiPo（3.7 V / 70 mAh・PCM 付）</td></tr>
+            <tr><th scope="row">連続稼働</th><td>約 14〜35 時間（想定消費電流 2〜5 mA）</td></tr>
+            <tr><th scope="row">充電</th><td>USB-C（5V）／充電電流 50 mA 固定</td></tr>
+            <tr><th scope="row">上層キャリア基板</th><td>26.60 × 19.20 mm・2 層 ENIG FR4</td></tr>
+            <tr><th scope="row">ケース</th><td>ネジレス 4 パーツ（base_c_ring / thumb_cover / rear_gate / bat_cap）</td></tr>
+            <tr><th scope="row">対応 OS</th><td>macOS / Windows / iPadOS / Android</td></tr>
+            <tr><th scope="row">ファームウェア</th><td>v0.4.0（PlatformIO）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ギャラリー -->
+  <section id="gallery" class="section section-alt">
+    <div class="container">
+      <h2 class="section-title reveal">ギャラリー</h2>
+      <div class="gallery-grid">
+        <figure class="gallery-item reveal">
+          <img src="assets/photo1.jpg" alt="RingMouse の実機モジュール配置参考写真 1" loading="lazy">
+          <figcaption>モジュール配置参考写真 1</figcaption>
+        </figure>
+        <figure class="gallery-item reveal">
+          <img src="assets/photo2.jpg" alt="RingMouse の実機モジュール配置参考写真 2" loading="lazy">
+          <figcaption>モジュール配置参考写真 2</figcaption>
+        </figure>
+        <figure class="gallery-item reveal">
+          <img src="assets/sample01.jpg" alt="RingMouse の外観参考サンプル 1" loading="lazy">
+          <figcaption>外観参考サンプル 1</figcaption>
+        </figure>
+        <figure class="gallery-item reveal">
+          <img src="assets/sample02.jpg" alt="RingMouse の外観参考サンプル 2" loading="lazy">
+          <figcaption>外観参考サンプル 2</figcaption>
+        </figure>
+        <figure class="gallery-item reveal">
+          <img src="assets/sample03.jpg" alt="RingMouse の外観参考サンプル 3" loading="lazy">
+          <figcaption>外観参考サンプル 3</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 購入 -->
+  <section id="buy" class="section">
+    <div class="container">
+      <h2 class="section-title reveal">購入</h2>
+      <div class="buy-card reveal">
+        <p class="buy-status">販売情報は<strong>準備中</strong>です</p>
+        <p>
+          RingMouse は現在、実機組み立てと動作検証の段階にあります。販売開始は実機検証の完了後となります。
+          進行状況は <a href="https://github.com/tfuru/RingMouse">GitHub リポジトリ</a> で確認できます。
+        </p>
+        <div class="buy-actions">
+          <a class="btn btn-primary" href="https://github.com/tfuru/RingMouse" rel="noopener">GitHub で状況を確認する</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p>© 2026 RingMouse Project</p>
+    <nav class="footer-nav" aria-label="フッターリンク">
+      <a href="https://github.com/tfuru/RingMouse" rel="noopener">GitHub</a>
+      <a href="#hero">トップへ</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

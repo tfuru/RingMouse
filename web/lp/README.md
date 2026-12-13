@@ -1,0 +1,77 @@
+# RingMouse LP（販売用ランディングページ）
+
+RingMouse の販売用ランディングページ（LP）。静的 HTML/CSS/JS で構成し、**Firebase Hosting** 上で公開する。
+
+## フォルダ構成
+
+```
+web/lp/
+├── index.html          # LP 本体（日本語）
+├── css/style.css       # スタイルシート
+├── js/main.js          # スクロール連動フェードイン
+├── assets/             # 最適化済み画像（concept / photo1-2 / sample01-3）
+├── firebase.json       # Firebase Hosting 設定（public: このフォルダ）
+├── .firebaserc         # デフォルト Firebase プロジェクト（要：実プロジェクトIDに更新）
+└── README.md           # 本ファイル
+```
+
+## ローカルプレビュー
+
+Firebase CLI なしで確認する場合:
+
+```bash
+cd web/lp
+python3 -m http.server 8080
+# http://localhost:8080 を開く
+```
+
+Firebase CLI で確認する場合（要: `npm install -g firebase-tools` と `firebase login`）:
+
+```bash
+cd web/lp
+firebase serve
+```
+
+## デプロイ
+
+### 自動（GitHub Actions）
+
+`main` ブランチへ `web/lp/**` を push すると、`.github/workflows/deploy-lp.yml` が自動で Firebase Hosting へデプロイする。
+
+必要な GitHub Secrets（リポジトリ設定 → Secrets and variables → Actions）:
+
+| Secret | 内容 |
+| :--- | :--- |
+| `FIREBASE_PROJECT_ID` | Firebase プロジェクト ID（例: `ringmouse-lp`） |
+| `FIREBASE_SERVICE_ACCOUNT` | Firebase サービスアカウントの JSON キー（1 行化済み） |
+
+サービスアカウント JSON の作り方（Firebase コンソール → プロジェクト設定 → サービスアカウント → 「新しいキーの作成」で JSON をダウンロードし、1 行に整形）:
+
+```bash
+cat serviceAccountKey.json | tr -d '\n' | pbcopy   # クリップボードへ
+```
+
+### 手動
+
+```bash
+cd web/lp
+firebase deploy --only hosting --project <プロジェクトID>
+```
+
+## Firebase プロジェクトの準備（初回のみ・手作業）
+
+1. [Firebase Console](https://console.firebase.google.com/) でプロジェクトを新規作成する
+2. プロジェクト作成時に **Hosting** を有効化する（後からでも追加可能）
+3. サービスアカウントキーを発行し、上記の Secrets を GitHub に登録する
+4. `.firebaserc` の `default` を実際のプロジェクト ID に更新する
+
+## 内容
+
+- **Hero**: コンセプトイメージ＋キャッチコピー
+- **特徴**: 360° アナログジョイスティック／比例速度／BLE HID／ネジレスケース／LiPo 常時給電／USB-C
+- **使い方**: 操作マッピング（ジョイスティック・タクトスイッチ×2・同時押しジェスチャ）
+- **スペック**: デバイススペック一覧表
+- **ギャラリー**: 実機配置参考写真・外観参考サンプル
+- **購入**: 販売状況（現在は「準備中」）
+
+販売先や価格が確定したら `index.html` の `#buy` セクションを差し替えること。
