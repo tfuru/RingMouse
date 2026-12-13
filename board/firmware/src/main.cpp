@@ -2,6 +2,7 @@
 #include <nrf.h>
 
 #include "app_state.h"
+#include "battery.h"
 #include "ble_link.h"
 #include "buttons.h"
 #include "config.h"
@@ -103,6 +104,7 @@ void setup() {
 
   bleInit();
   inputServiceInit();
+  batteryInit();  // After BLE stack: first sample may notify BAS
   startAdvertising();
 }
 
@@ -137,6 +139,13 @@ void loop() {
   processMouseHid(now, joyX, joyY, joyActive, chordActive());
   updateStatusLed(now, chordPairArmed(), currentInputMode(), bleConnected());
   publishInputState(now);
+
+  // Periodic battery refresh (BLE BAS)
+  static uint32_t lastBatMs = 0;
+  if (now - lastBatMs >= BAT_UPDATE_INTERVAL_MS) {
+    lastBatMs = now;
+    batteryUpdate();
+  }
 
   // Light sleep tick between polls
   delay(4);

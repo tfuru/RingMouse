@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 // ============================================================================
-// RingMouse v6 (Battery-Less USB-C Powered / Dorsal XIAO / BLE HID Only)
+// RingMouse (USB-C Charged LiPo / Dorsal XIAO / BLE HID + BAS)
 // Hardware Pinout (Seeed Studio XIAO nRF52840 Plus)
 // Must stay synchronized with board/circuit/README.md
 // ============================================================================
@@ -47,6 +47,15 @@ constexpr float JOY_DEADZONE       = 0.12f;    // Circular deadzone radius (supp
 constexpr float JOY_EXPO_GAMMA     = 2.0f;     // Response curve exponent (fine center, fast rim)
 constexpr float JOY_EMA_ALPHA      = 0.45f;    // Low-pass smoothing factor (0..1; higher = snappier)
 constexpr int   JOY_OVERSAMPLE_N   = 4;        // Samples averaged per axis per poll
+
+// ============================================================================
+// Battery Sensing (XL 401025 LiPo / XIAO onboard 1M+510k divider)
+// VBAT --1M-- P0.31 (AIN7 tap) --510k-- P0.14; drive P0.14 LOW (sink) to
+// enable reading (Seeed battery-charging wiki Q3 safe state, ~2.8uA).
+// ============================================================================
+constexpr uint8_t  PIN_BAT_SENSE = PIN_VBAT;      // P0.31 / AIN7 (divider tap)
+constexpr uint8_t  PIN_BAT_EN    = VBAT_ENABLE;   // P0.14 (LOW = sink enable)
+constexpr uint32_t BAT_UPDATE_INTERVAL_MS = 60000;  // BLE BAS refresh period
 
 // ============================================================================
 // Input Debounce, Chord Gesture, Cursor & Proportional Scroll Behavior
