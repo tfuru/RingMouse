@@ -42,3 +42,5 @@ board/circuit/tmp/
 
 # Firmware automation output (serial logs, test/build results)
 board/firmware/logs/
+
+00000.log
