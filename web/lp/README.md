@@ -9,7 +9,7 @@ web/lp/
 ├── index.html          # LP 本体（日本語）
 ├── css/style.css       # スタイルシート
 ├── js/main.js          # スクロール連動フェードイン
-├── assets/             # 最適化済み画像（concept / photo1-2 / sample01-3）
+├── assets/             # 最適化済み画像（concept.jpg ＋ ケースレンダリング 6 点）
 ├── firebase.json       # Firebase Hosting 設定（public: このフォルダ）
 ├── .firebaserc         # デフォルト Firebase プロジェクト（要：実プロジェクトIDに更新）
 └── README.md           # 本ファイル
@@ -71,7 +71,7 @@ firebase deploy --only hosting --project <プロジェクトID>
 - **特徴**: 360° アナログジョイスティック／比例速度／BLE HID／ネジレスケース／LiPo 常時給電／USB-C
 - **使い方**: 操作マッピング（ジョイスティック・タクトスイッチ×2・同時押しジェスチャ）
 - **スペック**: デバイススペック一覧表
-- **ギャラリー**: 実機配置参考写真・外観参考サンプル
+- **ケースデザイン**: OpenSCAD 設計のネジレス 4 パーツ・ケース レンダリング（外観・分解図・印刷プレート・断面 3 点）
 - **購入**: 販売状況（現在は「準備中」）
 
 販売先や価格が確定したら `index.html` の `#buy` セクションを差し替えること。
