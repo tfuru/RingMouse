@@ -38,12 +38,11 @@ firebase serve
 
 `main` ブランチへ `web/lp/**` を push すると、`.github/workflows/deploy-lp.yml` が自動で Firebase Hosting へデプロイする。
 
-必要な GitHub Secrets（リポジトリ設定 → Secrets and variables → Actions）:
+必要な GitHub Secrets（リポジトリ設定 → Secrets and variables → Actions）は **1 つのみ**:
 
 | Secret | 内容 |
 | :--- | :--- |
-| `FIREBASE_PROJECT_ID` | Firebase プロジェクト ID（例: `ringmouse-lp`） |
-| `FIREBASE_SERVICE_ACCOUNT` | Firebase サービスアカウントの JSON キー（1 行化済み） |
+| `FIREBASE_SERVICE_ACCOUNT` | Firebase サービスアカウント JSON（`xxx-firebase-adminsdk-xxxxx.json`）の内容。プロジェクト ID は JSON 内の `project_id` フィールドからワークフローが自動抽出する |
 
 サービスアカウント JSON の作り方（Firebase コンソール → プロジェクト設定 → サービスアカウント → 「新しいキーの作成」で JSON をダウンロードし、1 行に整形）:
 

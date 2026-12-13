@@ -28,18 +28,25 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Validate required secrets
+      - name: Validate service account secret
         run: |
-          if [ -z "$FIREBASE_PROJECT_ID" ]; then
-            echo "::error::Secret FIREBASE_PROJECT_ID is not set"
-            exit 1
-          fi
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
             echo "::error::Secret FIREBASE_SERVICE_ACCOUNT is not set"
             exit 1
           fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | jq -e '.project_id' >/dev/null || {
+            echo "::error::FIREBASE_SERVICE_ACCOUNT is not a valid service account JSON (project_id missing)"
+            exit 1
+          }
         env:
-          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Extract Firebase project ID
+        run: |
+          PROJECT_ID=$(printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | jq -r '.project_id')
+          echo "FIREBASE_PROJECT_ID=$PROJECT_ID" >> "$GITHUB_ENV"
+          echo "Detected Firebase project: $PROJECT_ID"
+        env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       - name: Install Firebase CLI
@@ -59,5 +66,4 @@ jobs:
             --project "$FIREBASE_PROJECT_ID" \
             --non-interactive --ci
         env:
-          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase/service-account.json
