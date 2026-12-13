@@ -10,9 +10,10 @@
 
 namespace {
 
-// BLE Services (Battery-Less USB-C Powered: DIS + HID Mouse only, no dummy BAS)
+// BLE Services (USB-C charged LiPo: DIS + HID Mouse + Battery Level)
 BLEDis         bledis;
 BLEHidAdafruit blehid;
+BLEBas         bas;
 
 // ----------------------------------------------------------------------------
 // BLE Advertising & Connection Callbacks
@@ -51,7 +52,7 @@ void startAdvertising() {
 }
 
 void bleInit() {
-  // Initialize BLE stack (BLE HID Mouse Only — USB-C powered!)
+  // Initialize BLE stack (HID Mouse + DIS + Battery Level — USB-C charged LiPo)
   Bluefruit.begin();
   Bluefruit.setTxPower(4);  // +4 dBm
   Bluefruit.setName(BLE_DEVICE_NAME);
@@ -68,6 +69,10 @@ void bleInit() {
 
   // HID Mouse Service
   blehid.begin();
+
+  // Battery Level Service (0x180F / 0x2A19, read + notify)
+  bas.begin();
+
   LOG_INFO("ble", "stack ready");
 }
 
@@ -87,4 +92,9 @@ bool bleConnected() {
 
 void bleSendMouseReport(uint8_t buttons, int8_t dx, int8_t dy, int8_t wheel, int8_t pan) {
   blehid.mouseReport(buttons, dx, dy, wheel, pan);
+}
+
+void bleSetBatteryPercent(uint8_t percent) {
+  bas.write(percent);            // Store for reads by connecting centrals
+  bas.notify(percent);           // Push to subscribed centrals (no-op if none)
 }

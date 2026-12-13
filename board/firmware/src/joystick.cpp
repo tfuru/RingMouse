@@ -32,7 +32,7 @@ void transformAnalogDirection(float rawX, float rawY, float& outX, float& outY) 
 
 // ----------------------------------------------------------------------------
 // Analog Joystick (ADA-2765) Power, Dedicated Ratiometric ADC & Calibration
-// Battery-less design keeps AR_VDD4 permanently configured (zero ADC switching!)
+// AR_VDD4 stays permanently configured (zero ADC switching; shared with battery divider!)
 // ----------------------------------------------------------------------------
 void initJoystickAndCalibrate() {
   pinMode(PIN_JOY_PWR_EN, OUTPUT);
