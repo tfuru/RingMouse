@@ -64,6 +64,6 @@ jobs:
         run: |
           firebase deploy --only hosting \
             --project "$FIREBASE_PROJECT_ID" \
-            --non-interactive --ci
+            --non-interactive
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase/service-account.json
