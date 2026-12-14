@@ -63,7 +63,8 @@ constexpr uint32_t BAT_UPDATE_INTERVAL_MS = 60000;  // BLE BAS refresh period
 //   PIN_PDM_PWR = 19 -> P1.10 (mic power, ON only while recording)
 //   PIN_PDM_CLK = 20 -> P1.00 (PDM clock)
 //   PIN_PDM_DIN = 21 -> P0.16 (PDM data)
-// The global PDM object is constructed from these variant macros.
+// Capture runs on the vendored nRF52840 PDM driver (src/pdm_mic.cpp),
+// not the Adafruit PDM library.
 // ============================================================================
 constexpr uint8_t  PIN_MIC_PWR = PIN_PDM_PWR;
 

@@ -3,7 +3,7 @@
 // Pure audio logic (no Arduino dependency) so it can be unit-tested on the host.
 // See test/audio_logic/ and `make test`.
 //
-// ADPCM: IMA-style codec with the 16-step table. 4 bits/sample, two samples
+// ADPCM: standard IMA codec (89-step table). 4 bits/sample, two samples
 // per byte, continuous predictor state across the whole stream (no per-block
 // headers). The encoder/decoder pair below is self-consistent and is the
 // reference decoder for RingMouse audio files.
@@ -18,7 +18,7 @@ namespace audio {
 // ----------------------------------------------------------------------------
 struct AdpcmCodec {
   int32_t pred;   // predictor output (int32 during math, clamped on output)
-  uint8_t idx;    // step index, 0..15
+  uint8_t idx;    // step index, 0..88
   int16_t hist1;  // last reconstructed sample
 };
 

@@ -10,26 +10,19 @@ class RefEncoder {
   int idx = 0;
 
   static const List<int> kStep = [
-    7,
-    53,
-    106,
-    212,
-    424,
-    848,
-    1696,
-    3496,
-    6992,
-    13984,
-    27968,
-    55936,
-    111872,
-    223744,
-    447488,
-    894976,
+    7, 8, 9, 10, 11, 12, 13, 14, 16, 17,
+    19, 21, 23, 25, 28, 31, 34, 37, 41, 45,
+    50, 55, 60, 66, 73, 80, 88, 97, 107, 118,
+    130, 143, 157, 173, 190, 209, 230, 253, 279, 307,
+    337, 371, 408, 449, 494, 544, 598, 658, 724, 796,
+    876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066,
+    2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358,
+    5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899,
+    15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767,
   ];
-  static const List<int> kAdjust = [0, 0, 0, 0, 2, 4, 6, 8];
+  static const List<int> kAdjust = [-1, -1, -1, -1, 2, 4, 6, 8];
 
-  int deltaFor(int step, int q) => ((2 * q + 1) * step) ~/ 4;
+  int deltaFor(int step, int q) => ((2 * q + 1) * step) ~/ 8;
 
   int encode(int sample) {
     final err = sample - pred;
@@ -54,8 +47,10 @@ class RefEncoder {
       pred = 32767;
     }
     idx += kAdjust[q];
-    if (idx > 15) {
-      idx = 15;
+    if (idx < 0) {
+      idx = 0;
+    } else if (idx > 88) {
+      idx = 88;
     }
     return sign | q;
   }
@@ -78,15 +73,41 @@ double correlation(List<int> a, List<int> b) {
 void main() {
   group('AdpcmDecoder golden vectors (from reset)', () {
     test('first nibbles after reset match the firmware math', () {
-      // step=7, pred=0: delta(q) = ((2q+1)*7) >> 2 -> q0:1, q2:8, q4:15.
-      // kAdjust[4]=2 so idx advances to 2 after q4; later nibbles use
-      // kStep[2]=106.
+      // Standard IMA, step index starts at 0 (step=7).
+      // decode(15): q=7 negative at step 7 -> delta (15*7)>>3 = 13, pred -13,
+      // kAdjust[7]=+8 -> idx 8.
+      // decode(0): q=0 positive at step 16 -> delta (1*16)>>3 = 2, pred -11,
+      // kAdjust[0]=-1 -> idx 7.
+      // decode(4): q=4 positive at step 14 -> delta (9*14)>>3 = 15, pred 4,
+      // kAdjust[4]=+2 -> idx 9.
+      // decode(8): q=0 negative at step 17 -> delta (1*17)>>3 = 2, pred 2,
+      // kAdjust[0]=-1 -> idx 8.
+      // decode(1): q=1 positive at step 16 -> delta (3*16)>>3 = 6, pred 8,
+      // kAdjust[1]=-1 -> idx 7.
       final d = AdpcmDecoder();
-      expect(d.decode(0), 1); // pred 0 -> 1, idx 0
-      expect(d.decode(2), 9); // pred 1 -> 1+8, idx 0
-      expect(d.decode(4), 24); // pred 9 -> 9+15, idx 0+2
-      expect(d.decode(8), -2); // negative q0 at step 106: 24 - 26
-      expect(d.decode(15), -399); // negative q7 at step 106: -2 - 397, idx -> 10
+      expect(d.decode(15), -13);
+      expect(d.decode(0), -11);
+      expect(d.decode(4), 4);
+      expect(d.decode(8), 2);
+      expect(d.decode(1), 8);
+    });
+
+    test('quiet input converges without an idle tone', () {
+      // Regression test for the 8 kHz "ピー" noise: the old all-nonnegative
+      // kAdjust pinned the step index high, so a constant (silent) mic input
+      // decoded to an endless +-step oscillation. Standard IMA must decay the
+      // index and track the DC input closely instead.
+      final enc = RefEncoder();
+      final dec = AdpcmDecoder();
+      final out = <int>[];
+      for (var i = 0; i < 4000; i++) {
+        final n = enc.encode(-26);
+        out.add(dec.decode(n & 0xF));
+        out.add(dec.decode((n >> 4) & 0xF));
+      }
+      final tail = out.sublist(500); // skip the startup ramp
+      final peak = tail.reduce((a, b) => a.abs() > b.abs() ? a : b);
+      expect(peak.abs(), lessThan(100)); // tight around DC -26, no tone
     });
 
     test('output stays within int16 range under sustained max steps', () {
@@ -107,7 +128,7 @@ void main() {
       d.decode(15);
       d.decode(4);
       d.reset();
-      expect(d.decode(0), 1); // same as a fresh decoder
+      expect(d.decode(15), -13); // same as a fresh decoder
     });
   });
 

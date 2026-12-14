@@ -3,17 +3,27 @@
 namespace audio {
 
 // ----------------------------------------------------------------------------
-// IMA-style ADPCM (16-step table, self-consistent encoder/decoder)
+// IMA ADPCM (standard 89-step table, self-consistent encoder/decoder)
 // ----------------------------------------------------------------------------
 namespace {
 
-// Step sizes, index 0..15.
-const int32_t kStep[16] = {
-    7,      53,     106,    212,    424,    848,    1696,   3496,
-    6992,   13984,  27968,  55936,  111872, 223744, 447488, 894976,
+// Standard IMA step sizes, index 0..88 (top entry = int16 max).
+const int32_t kStep[89] = {
+    7,     8,     9,     10,    11,    12,    13,    14,    16,    17,
+    19,    21,    23,    25,    28,    31,    34,    37,    41,    45,
+    50,    55,    60,    66,    73,    80,    88,    97,    107,   118,
+    130,   143,   157,   173,   190,   209,   230,   253,   279,   307,
+    337,   371,   408,   449,   494,   544,   598,   658,   724,   796,
+    876,   963,   1060,  1166,  1282,  1411,  1552,  1707,  1878,  2066,
+    2272,  2499,  2749,  3024,  3327,  3660,  4026,  4428,  4871,  5358,
+    5894,  6484,  7132,  7845,  8630,  9493,  10442, 11487, 12635, 13899,
+    15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767,
 };
 // Step-index adjustment per nibble magnitude (q = nibble & 7).
-const uint8_t kAdjust[8] = {0, 0, 0, 0, 2, 4, 6, 8};
+// Standard IMA: q <= 3 decrements the index so the step size tracks quiet
+// input. (The previous all-nonnegative table pinned idx at 8 on silence and
+// produced an 8 kHz idle tone — the audible "ピー" noise.)
+const int8_t kAdjust[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
 
 int32_t clamp16(int32_t v) {
   if (v < -32768) return -32768;
@@ -21,8 +31,17 @@ int32_t clamp16(int32_t v) {
   return v;
 }
 
-// delta = ((2q+1) * step) / 4, q = 0..7
-int32_t deltaFor(int32_t step, int q) { return ((2 * q + 1) * step) / 4; }
+// Standard IMA delta: ((2q+1) * step) / 8, q = 0..7
+int32_t deltaFor(int32_t step, int q) { return ((2 * q + 1) * step) / 8; }
+
+// Update the step index with clamping to the 0..88 table range.
+// (uint8_t wraps on -1, so clamp the int intermediate before storing.)
+void bumpIdx(uint8_t& idx, int8_t adj) {
+  int v = static_cast<int>(idx) + adj;
+  if (v < 0) v = 0;
+  if (v > 88) v = 88;
+  idx = static_cast<uint8_t>(v);
+}
 
 }  // namespace
 
@@ -40,9 +59,8 @@ uint8_t adpcmEncode(AdpcmCodec& c, int16_t sample) {
   // Nearest delta quantization over q = 0..7.
   int32_t step = kStep[c.idx];
   int q = 0;
-  int32_t bestDiff = (2 * 0 + 1) * step / 4 > mag
-                         ? ((2 * 0 + 1) * step / 4) - mag
-                         : mag - ((2 * 0 + 1) * step / 4);
+  int32_t d0 = deltaFor(step, 0);
+  int32_t bestDiff = d0 > mag ? d0 - mag : mag - d0;
   for (int i = 1; i < 8; ++i) {
     int32_t d = deltaFor(step, i);
     int32_t diff = d > mag ? d - mag : mag - d;
@@ -56,8 +74,7 @@ uint8_t adpcmEncode(AdpcmCodec& c, int16_t sample) {
   c.pred += (sign ? -d : d);
   c.pred = clamp16(c.pred);
   c.hist1 = static_cast<int16_t>(c.pred);
-  c.idx += kAdjust[q];
-  if (c.idx > 15) c.idx = 15;
+  bumpIdx(c.idx, kAdjust[q]);
   return static_cast<uint8_t>(sign | q);
 }
 
@@ -67,8 +84,7 @@ int16_t adpcmDecode(AdpcmCodec& c, uint8_t nibble) {
   c.pred += (nibble & 8) ? -d : d;
   c.pred = clamp16(c.pred);
   c.hist1 = static_cast<int16_t>(c.pred);
-  c.idx += kAdjust[nibble & 7];
-  if (c.idx > 15) c.idx = 15;
+  bumpIdx(c.idx, kAdjust[nibble & 7]);
   return c.hist1;
 }
 
