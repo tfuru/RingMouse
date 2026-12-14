@@ -2,6 +2,7 @@
 #include <bluefruit.h>
 #include <math.h>
 
+#include "audio.h"
 #include "ble_link.h"
 #include "buttons.h"
 #include "config.h"
@@ -61,6 +62,28 @@ void captureFastTaps(uint32_t now) {
 void processMouseHid(uint32_t now, float joyX, float joyY, bool joyActive, bool chordBusy) {
   if (!bleConnected()) {
     g_pendingTapMask = 0;
+    return;
+  }
+
+  // Recording gate (README 2-4): suppress left clicks & joystick movement
+  // while recording; the right button stays active.
+  if (audio::audioRecording()) {
+    g_pendingTapMask = 0;
+    g_accumX         = 0.0f;
+    g_accumY         = 0.0f;
+    g_scrollAccumX   = 0.0f;
+    g_scrollAccumY   = 0.0f;
+
+    uint8_t buttons = 0;
+    if (!chordBusy && g_btnRight.stableState &&
+        (((g_lastButtonsMask & MOUSE_BUTTON_RIGHT) != 0) ||
+         (now - g_btnRight.pressedSinceMs) >= CHORD_DEFER_MS)) {
+      buttons |= MOUSE_BUTTON_RIGHT;
+    }
+    if (buttons != g_lastButtonsMask) {
+      bleSendMouseReport(buttons, 0, 0, 0, 0);
+      g_lastButtonsMask = buttons;
+    }
     return;
   }
 

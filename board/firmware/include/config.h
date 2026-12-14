@@ -58,6 +58,21 @@ constexpr uint8_t  PIN_BAT_EN    = VBAT_ENABLE;   // P0.14 (LOW = sink enable)
 constexpr uint32_t BAT_UPDATE_INTERVAL_MS = 60000;  // BLE BAS refresh period
 
 // ============================================================================
+// PDM Microphone & Audio Recording (v0.5.0, firmware README 2-4/2-5)
+// Physical pins come from the board variant (Seeed XIAO nRF52840 Plus):
+//   PIN_PDM_PWR = 19 -> P1.10 (mic power, ON only while recording)
+//   PIN_PDM_CLK = 20 -> P1.00 (PDM clock)
+//   PIN_PDM_DIN = 21 -> P0.16 (PDM data)
+// The global PDM object is constructed from these variant macros.
+// ============================================================================
+constexpr uint8_t  PIN_MIC_PWR = PIN_PDM_PWR;
+
+constexpr uint32_t AUDIO_SAMPLE_RATE   = 16000;  // Hz, mono PDM capture
+constexpr uint32_t AUDIO_MAX_MS        = 10000;  // Max recording duration (auto-stop)
+constexpr uint32_t AUDIO_TRIPLE_TAP_MS = 300;    // D7 triple-press: max tap duration
+constexpr uint32_t AUDIO_TRIPLE_GAP_MS = 400;    // D7 triple-press: max gap between taps
+
+// ============================================================================
 // Input Debounce, Chord Gesture, Cursor & Proportional Scroll Behavior
 // ============================================================================
 constexpr uint32_t DEBOUNCE_MS        = 15;

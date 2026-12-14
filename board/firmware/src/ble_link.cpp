@@ -52,6 +52,10 @@ void startAdvertising() {
 }
 
 void bleInit() {
+  // Allow MTU negotiation up to 247 for audio Data transfers (README 2-5);
+  // keep the HID event window modest so mouse latency is unaffected.
+  Bluefruit.configPrphConn(247, 12, 3, BLE_GATTC_WRITE_CMD_TX_QUEUE_SIZE_DEFAULT);
+
   // Initialize BLE stack (HID Mouse + DIS + Battery Level — USB-C charged LiPo)
   Bluefruit.begin();
   Bluefruit.setTxPower(4);  // +4 dBm
