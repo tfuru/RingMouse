@@ -10,10 +10,11 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
   1. 接続・サービス探索・MTU の確認
   2. Input State（ジョイスティック・ボタンの状態）の読み出しと通知レート（50 Hz、seq の欠落なし）
   3. 機器情報（DIS）によるファームウェア版の確認
-  4. 操作の確認（左・右・同時押し、ジョイスティック）。画面の指示に従って操作する
-  5. 音声の取得・再生（Audio GATT：Status・Control・Data。CRC32 検証後に再生）
-  6. IMU の値表示（IMU GATT：Data 通知の加速度・角速度、Config による ODR 切替）
-  7. 画面内のイベントログで経過を確認する
+  4. バッテリー残量（BAS `0x180F`/`0x2A19`）の読み出しと通知の確認
+  5. 操作の確認（左・右・同時押し、ジョイスティック）。画面の指示に従って操作する
+  6. 音声の取得・再生（Audio GATT：Status・Control・Data。CRC32 検証後に再生）
+  7. IMU の値表示（IMU GATT：Data 通知の加速度・角速度、Config による ODR 切替）
+  8. 画面内のイベントログで経過を確認する
 - **対象外**：HID マウス操作の検証、iOS 対応、製品向けの UI、配布。
 
 ## 2. 実装状況
@@ -21,10 +22,10 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
 | 項目 | 状態 |
 | :--- | :--- |
 | スキャン・接続・MTU・サービス探索（A1） | 実装済み。実機確認済み（Pixel 9 / Android 17） |
-| 確認画面（Input State・DIS・操作確認） | 実装済み。ユニットテスト 8 件合格。実機の確認は前提 3 を満たした後に行う |
+| 確認画面（Input State・DIS・操作確認） | 実装済み。ユニットテスト 8 件合格。Pixel 9 で接続・13 B 読み出し・seq 欠落 0・DIS を確認済み（通知レートはジョイスティック未調整のため 10.0 Hz、調整後に再確認） |
 | バッテリー残量表示（BAS 読み出し・購読） | 実装済み。ユニットテスト 3 件合格。実機の確認はファームウェア v0.4.1 以上とあわせて行う |
-| IMU の表示（A2） | 実装済み。ユニットテスト 7 件合格。実機の確認はファームウェア v0.4.6 以上とあわせて行う |
-| 音声の取得・再生（A3・A4） | 実装済み。ユニットテスト合格（計 39 件）。実機の確認はファームウェア v0.4.2 以上とあわせて行う |
+| IMU の表示（A2） | 実装済み。ユニットテスト 7 件合格。Pixel 9 + FW v0.4.6 で実機確認済み |
+| 音声の取得・再生（A3・A4） | 実装済み。音声系ユニットテスト 29 件合格（アプリ全体で計 47 件）。実機の確認はファームウェア v0.4.2 以上とあわせて行う |
 
 ## 3. 前提
 
@@ -56,7 +57,7 @@ flutter run -d <端末ID>                                  # 接続した端末�
 ### 既知の環境問題
 
 - **API 37 の SDK 名**：`reactive_ble_mobile` が `compileSdkVersion 37`（整数）を要求しますが、SDK Manager は `android-37.0` と `android-37.1` しか提供しません。そのため `platforms/android-37` を `android-37.0` へのシンボリックリンクにしています（`~/Library/Android/sdk/platforms/android-37 -> android-37.0`）。
-- **permission_handler**：14.x 以降は `compileSdk 37` を要求します。現在は 13.x を使っています。
+- **permission_handler**：14.x 以降は `compileSdk 37` を要求します。現在は `compileSdk 37` を適用済みですが、検証済み構成として 13.x（`^13.1.1`）を継続利用しています。
 
 ## 5. プロジェクト構成
 
@@ -74,7 +75,7 @@ app/test_app/
 ├── lib/
 │   ├── main.dart                # エントリポイント（MaterialApp）
 │   ├── audio/
-│   │   ├── adpcm.dart           # IMA 風 ADPCM デコーダ（ファームウェア移植）
+│   │   ├── adpcm.dart           # 標準 IMA-ADPCM（89 ステップテーブル）デコーダ（FW v0.4.5 準拠）
 │   │   ├── audio_status.dart    # Audio Status（12 B）の解析
 │   │   ├── audio_transfer.dart  # Data 通知の組み立てとストール/RESEND 監視
 │   │   └── wav.dart             # CRC32・WAV ヘッダ解析・PCM16 デコード・再生用 WAV
@@ -113,7 +114,7 @@ app/test_app/
 | Input State サービス | サービスと特性の有無 | `edb51352-…` と `9717ab34-…` がある |
 | MTU | サービス探索の後に 247 を要求 | 23 以上（交渉結果を表示） |
 | 機器情報（DIS） | 製造元・型番・ファームウェア版 | ファームウェア版が空でない |
-| Battery Level | 0x180F/0x2A19 の Read＋購読（60 秒ごとの更新を表示） | 0〜100 の値を読み取れる |
+| Battery Level | 0x180F/0x2A19 の Read＋購読（チェック欄は初回 Read、上部サマリは 60 秒ごとの Notify で更新） | 0〜100 の値を読み取れる |
 | Input State 読み出し | Read の長さ | 13 バイト |
 | 通知レート | 5 秒間の平均 | 50 Hz ±5% |
 | seq の欠落 | 測定中の seq の欠番 | 0 |
@@ -200,7 +201,7 @@ UUID はファームウェア README 2-5 で固定（変更禁止）。
 
 - **WAV イメージ**：56 B ヘッダ（RIFF＋fmt タグ 0x0011 IMA ADPCM＋fact＋data）＋ ADPCM ペイロード。モノラル 16 kHz・4 bit/サンプル・2 サンプル/バイト（先頭サンプルが下位ニブル）。最大 10 秒＝80,056 B。
 - **CRC32**：zlib 互換（多項式 0xEDB88320）。イメージ全体に対して計算し、Status に格納（確定後は 0 ではない）。
-- **転送**：ファームウェアはループごとに 1 パケット送信。通知失敗時は chunk を 241→64→20 に縮小して同一 seq を再送（MTU が小さい場合、過去 offset と重なるため組み立ては失敗として報告）。本アプリは MTU 247 を交渉するため 241 B のままで完了する。
+- **転送**：ファームウェアはループごとに 1 パケット送信。通知失敗時は chunk を 241→64→20 に縮小して同一 seq を再送（MTU が小さい場合、過去 offset と重なるため組み立ては失敗として報告）。本アプリは MTU 247 を要求し、交渉に成功した端末では 241 B のままで完了します（Pixel 9 等の MTU 23 交渉端末で FW 側がチャンク縮小した場合は、現行の `AudioTransfer` ではサイズ不一致エラーとなります）。
 
 ## 8. flutter_reactive_ble の使い方（要点）
 
@@ -211,7 +212,7 @@ UUID はファームウェア README 2-5 で固定（変更禁止）。
 | MTU | `requestMtu(deviceId:, mtu: 247)`。サービス探索の後に呼ぶ。接続直後は失敗して `0` |
 | サービス探索 | `discoverAllServices(deviceId)` → `getDiscoveredServices(deviceId)` |
 | 読み出し | `readCharacteristic(qualifiedCharacteristic)` |
-| 書き込み | `writeCharacteristicWithResponse(…)`（Audio Control は応答付き書き込み） |
+| 書き込み | `writeCharacteristicWithResponse(…)`（Audio Control・IMU Config は応答付き書き込み） |
 | 通知 | `subscribeToCharacteristic(qualifiedCharacteristic)`（購読の解除で通知を停止） |
 | 状態 | `statusStream`（`BleStatus`） |
 
@@ -228,7 +229,7 @@ UUID はファームウェア README 2-5 で固定（変更禁止）。
 | 日時 | 結果 |
 | :--- | :--- |
 | 2026-12-12 23:28 | RingMouse が検出されなかった。原因は Mac が RingMouse に BLE 接続中で、広告が止まっていたため。Mac で切断してから再実行する |
-| 2026-12-12（前回） | 接続・切断・再接続・サービス一覧（4 件、HID あり）・MTU 23 を確認 |
+| 2026-12-12（前回） | 接続・切断・再接続・サービス一覧（4 件、HID あり・FW v0.4.0 時点。現行 v0.5.0 は 6 サービス）・MTU 23 を確認 |
 | 2026-12-15 | IMU 表示を確認（Pixel 9 + ファームウェア v0.4.6）：Data 購読で加速度・角速度の値を確認できた |
 
 実機の確認は、前提 3 を満たした状態で次の順に行います。

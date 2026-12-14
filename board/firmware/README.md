@@ -11,7 +11,7 @@
 
 - **Target Hardware:** Seeed Studio XIAO nRF52840 Sense Plus（Nordic nRF52840 / ARM Cortex-M4F 64 MHz / BLE 5.4 / 12-bit SAADC / PDM マイク / 6 軸 IMU LSM6DS3TR-C）
 - **Platform:** `https://github.com/Seeed-Studio/platform-seeedboards.git`
-- **Board:** `seeed-xiao-afruitnrf52-nrf52840-plus`（現行。Sense Plus 向けの ID を確認して更新する）
+- **Board:** `seeed-xiao-afruitnrf52-nrf52840-plus`（`PIN_PDM_*`・`PIN_LSM6DS3TR_C_POWER` を提供し Sense Plus 実機で動作確認済み）
 - **Framework:** `arduino`（Adafruit nRF52 Core / non-mbed 版：`BLEHidAdafruit`・`BLEDis` をフレームワーク内蔵で利用）
 
 > [!NOTE]
@@ -32,7 +32,7 @@
 
 #### 録音トリガー（D7 の 3 回押し・v0.5.0）
 
-- **判定**：`D7` の短押し（`< 300 ms`）を 3 回、各間隔 `≤ 400 ms` で押したとき。長押しとドラッグは対象外です。
+- **判定**：`D7` の短押し（`< 300 ms`）を 3 回、離し間隔（離し→次の離し）`≤ 400 ms` で押したとき。長押しとドラッグは対象外です。
 - **1 回目・2 回目**：判定前のため、左クリックとして送信します。
 - **3 回目**：録音を開始します。
 - **停止**：録音中に同じ 3 回押しをするか、最大録音時間（10 秒）に達すると停止します。
@@ -55,6 +55,7 @@
   - **紫連続点灯（v0.5.0・左右同時押し `≧ 5秒`）：電源 OFF 待機（離すと System OFF・2-6）**
   - 青点滅：アドバタイジング中（ペアリング待機）
   - 緑短点灯：BLE 接続完了／通常モードへ復帰
+  - 青短点灯：スクロールモード切替（250 ms）／ペアリングリセット実行（600 ms）
   - シアン短点滅：スクロールモード中（2 秒ごと通知）
   - **赤点灯（v0.5.0）：録音中**
   - **緑点滅（v0.5.0）：音声ファイル送信中**
@@ -81,9 +82,9 @@
 
 ### 2-5. 音声ファイル取得（GATT・v0.4.2 で実装）
 
-アプリ側の仕様は未決定です。本節は、ファームウェアが提供する仕様のみを定義します。
+本節は、ファームウェアが提供する音声 GATT の仕様を定義します（Android 検証クライアントは [app/test_app/README.md](../../app/test_app/README.md) を参照）。
 
-- **サービス**：`RingMouse Audio`（128-bit UUID は実装時に生成）
+- **サービス**：`RingMouse Audio`（128-bit UUID は実装メモに記載）
 - **接続条件**：暗号化は不要です（ペアリングなしで読み書きできます）。
 - **取得方式**：アプリ主導（pull）。録音完了時の自動送信はしません。
 - **形式**：IMA ADPCM WAV のみ（RIFF、fmt タグ `0x0011`、16 kHz、モノラル、4 bit、`fact` チャンク付き）。
@@ -97,7 +98,7 @@
 - **転送単位**：交渉後の MTU から ATT ヘッダ（3 B）と独自ヘッダ（3 B）を引いた長さ。MTU は 247 を要求し、対応状況に応じて下げます。
 - **整合性**：受信データを Status の CRC32 と照合します。欠落した seq は `RESEND` で再要求します。
 - **手順**：① Status を読む → ② 録音があれば `GET` → ③ Data を受信 → ④ CRC32 の一致を確認 → ⑤ 必要なら `DELETE`。
-- **制約**：ボンド先のホストと接続している間だけ取得できます。
+- **制約**：暗号化不要（`SECMODE_OPEN`）のためペアリングなしで取得できます（ただし同時接続できるホストは 1 台のみ）。
 
 **実装メモ（v0.4.2）**：
 
@@ -152,11 +153,11 @@
 - **時刻**：RTC を持たないため、`timestamp` は起動からの ms です。絶対時刻はアプリ側で扱います。
 - **エラー**：WHO_AM_I が一致しない場合は `state = 2` とし、Notify を送りません。
 - **HID との関係**：カーソル・スクロール処理とは独立して動作します。
-- **電池**：IMU の消費電流は P9 で実測して記録します。
+- **電池**：IMU の消費電流は未実施（計測器導入後に実測して記録します）。
 
 **実装メモ（v0.4.6 実装）**：
 
-- **ドライバ**：`src/imu.cpp`（vendored）。Wire1 内部 I2C（SDA=P0.07／SCL=P0.27）。電源レール P1.08 は `pinMode(OUTPUT_H0H1)` でハイドライブ設定（Arduino コアの `pinMode(OUTPUT)` は DRIVE を S0S1 に戻すため、ハイドライブのモード定数を直接使用）。極性は active-high 想定（実機未確認・WHO_AM_I プローブがセーフティネット）。
+- **ドライバ**：`src/imu.cpp`（vendored）。Wire1 内部 I2C（SDA=P0.07／SCL=P0.27）。電源レール P1.08 は `pinMode(OUTPUT_H0H1)` でハイドライブ設定（Arduino コアの `pinMode(OUTPUT)` は DRIVE を S0S1 に戻すため、ハイドライブのモード定数を直接使用）。極性は active-high（実機 `WHO_AM_I=0x6A` プローブで確認済み）。
 - **プローブ**：起動時に電源 ON → SW_RESET → WHO_AM_I（0x0F）読出。`0x6A` 一致でセンサー在り、不一致／無 ACK は `state=2` として Notify を恒久停止（再起動まで）。プローブ後は電源 OFF（起動時 state=停止）。
 - **サンプリング**：INT1 未使用・ポーリング読出。12 B バースト（角速度 0x22..0x27 → 加速度 0x28..0x2D・LSB ファースト・CTRL3_C=0x44 で BDU|IF_INC 一貫性）。Notify 購読中のみ電源 ON（購読解除／切断で OFF）。
 - **単位変換**：加速度 ±4 g = 0.122 mg/LSB、角速度 ±500 dps = 17.5 mdps/LSB（符号対応の整数 `roundDiv`）。純ロジックは `include/imu_logic.h` に分離（ホスト単体テスト `test_imu_logic` 13 件）。
@@ -182,7 +183,7 @@
 | 9 | normY | i16 | 同上 |
 | 11 | ts | u16 | 起動からの ms（下位 16 bit） |
 
-- **電池**：購読中だけ送信するため、差を P4 で実測して記録します。
+- **電池**：購読中だけ送信するため、消費電流の差は未実施（計測器導入後に実測して記録します）。
 - **前提**：HID の送信と競合しないことを、クリック 100 回の回帰試験で確認します。
 
 **実装メモ（v0.5.0 実装）**：
@@ -198,10 +199,13 @@
 board/firmware/
 ├── platformio.ini       # Seeed Studio XIAO nRF52840 Sense Plus (Adafruit nRF52 Core) 設定。[env:native] はホスト単体テスト用
 ├── Makefile             # build / upload / monitor / clean / test / check / flash / log / verify
+├── docs/
+│   └── implementation_log.md  # フェーズ別実装・実機検証ログ
 ├── tools/
 │   └── devloop.py       # 自動化：テスト・ビルド・書き込み・ログ取得・検証（6 節）
 ├── test/
 │   ├── test_input_logic/  # ホストで実行する単体テスト（デバウンス・同時押し）
+│   ├── test_power_logic/  # アイドルタイマー（自動 OFF 判定）の単体テスト
 │   ├── test_input_state/  # 入力状態 GATT のエンコード検証
 │   ├── test_audio_logic/  # 音声ロジックの単体テスト（ADPCM・CRC32・WAV ヘッダ・録音状態・3 回押し）
 │   ├── test_imu_logic/    # IMU ロジックの単体テスト（単位変換・state 機械・ODR・18 B エンコード）
@@ -211,6 +215,8 @@ board/firmware/
 │   ├── config.h         # ピンアサイン・ADA-2765 定数・ジェスチャ定数・録音/GATT/IMU/入力 定数（v0.5.0）
 │   ├── app_state.h      # 列挙型（入力モード・同時押しの段階）
 │   ├── input_logic.h    # デバウンス・同時押しの純粋ロジック（Arduino 非依存）
+│   ├── input_state.h    # 入力状態 GATT（13 B）エンコードの純粋ロジック（Arduino 非依存）
+│   ├── input_service.h  # 入力状態 GATT サービスの接点（v0.5.0）
 │   ├── battery_logic.h  # バッテリー残量の純粋ロジック（Arduino 非依存）
 │   ├── audio_logic.h    # ADPCM・CRC32・WAV ヘッダ・録音状態・3 回押し検出の純粋ロジック（Arduino 非依存）
 │   ├── audio.h          # PDM 録音・ADPCM エンコード・RAM 保持の接点
@@ -219,6 +225,8 @@ board/firmware/
 │   ├── imu.h            # LSM6DS3TR-C ドライバの接点（Wire1・v0.4.6）
 │   ├── imu_logic.h      # IMU 単位変換・state 機械・ODR の純粋ロジック（Arduino 非依存・v0.4.6）
 │   ├── imu_service.h    # IMU GATT（Data / Config）の接点（v0.4.6）
+│   ├── power.h          # System OFF・自動 OFF の接点（v0.5.0）
+│   ├── power_logic.h    # アイドルタイマー（millis ラップセーフ）の純粋ロジック（Arduino 非依存・v0.5.0）
 │   ├── battery.h        # バッテリー電圧 sensing と BLE BAS 更新
 │   ├── buttons.h        # ボタン入力と同時押しの接点
 │   ├── joystick.h       # ジョイスティックの校正と読み取り
@@ -230,7 +238,9 @@ board/firmware/
     ├── main.cpp         # setup / loop（P1 で分割済み）
     ├── log.cpp          # シリアルログ（時刻・段階・タグ付き）
     ├── input_logic.cpp  # 純粋ロジックの実装（テスト対象）
+    ├── input_state.cpp  # 入力状態 GATT エンコード純粋ロジック（テスト対象）
     ├── battery_logic.cpp# バッテリー残量純粋ロジックの実装（テスト対象）
+    ├── audio_logic.cpp  # 音声純粋ロジック（標準 IMA-ADPCM・CRC32・WAV・3 回押し・テスト対象）
     ├── joystick.cpp     # SAADC・ゼロ点補正・カーソル／スクロール変換
     ├── battery.cpp      # 分圧サンプリング・EMA・BLE BAS 更新
     ├── buttons.cpp      # デバウンス・同時押しの接続
@@ -244,10 +254,11 @@ board/firmware/
     ├── imu_logic.cpp    # IMU 純粋ロジックの実装（テスト対象・v0.4.6）
     ├── imu_service.cpp  # IMU GATT（Data / Config）（v0.4.6）
     ├── input_service.cpp# 入力状態 GATT（v0.5.0）
-    └── power.cpp        # System OFF・自動 OFF（v0.5.0）
+    ├── power.cpp        # System OFF・自動 OFF（v0.5.0）
+    └── power_logic.cpp  # アイドルタイマー純粋ロジック（テスト対象・v0.5.0）
 ```
 
-- **版数の定義**：`RINGMOUSE_FW_VERSION` は `platformio.ini` に一本化します（v0.5.0 で `config.h` の既定値を削除）。
+- **版数の定義**：`RINGMOUSE_FW_VERSION` は `platformio.ini` のビルドフラグ（`-D RINGMOUSE_FW_VERSION=\"0.5.0\"`）で管理します（`config.h` には未定義時フォールバック `"0.4.0"` を残置）。
 
 `board/firmware/` ディレクトリで以下のコマンドを実行します。
 
@@ -260,7 +271,7 @@ make clean    # クリーン
 
 自動化の詳細は 6 節を参照してください。
 
-#### 追加定数（config.h / imu_logic.h・v0.5.0 案 → v0.4.6 実装で一部確定）
+#### 追加定数（config.h / imu_logic.h / input_state.h・v0.5.0）
 
 | 定数 | 値 | 用途 |
 | :--- | :--- | :--- |
@@ -277,7 +288,7 @@ make clean    # クリーン
 | `kImuOdrDefault`（`imu_logic.h`） | `1` | 既定の ODR 設定（0/1/2 → 公称 25/50/100 Hz・実効 26/52/104 Hz） |
 | `kImuSampleLen`（`imu_logic.h`） | `18` | 1 サンプルのバイト数 |
 | `INPUT_STATE_HZ` | `50` | 入力状態の送信レート [Hz] |
-| `INPUT_STATE_LEN` | `13` | 入力状態の 1 パケットのバイト数 |
+| `kInputStateLen`（`input_state.h`） | `13` | 入力状態の 1 パケットのバイト数 |
 | `RM_LOG_LEVEL`（`platformio.ini`） | `2` | ログの段階（0 ERROR・1 WARN・2 INFO・3 DEBUG） |
 
 ---
@@ -286,8 +297,8 @@ make clean    # クリーン
 
 | 試験 | 合格条件 | 結果 |
 | :--- | :--- | :--- |
-| 単体テスト | デバウンスと同時押しの判定（10 件：PowerOff ステージ・しきい値 2 本を含む）、アイドルタイマー（3 件：リセット・境界・millis ラップ）、バッテリー残量マッピング（5 件）、音声ロジック（9 件：ADPCM・CRC32 既知値・WAV ヘッダ・録音状態機械・3 回押し・chunk 計算）、IMU ロジック（13 件：単位変換・state 機械・ODR マップ・18 B エンコード・バースト復号）。ホストで実行 | 合格（`make test`・46 件） |
-| ログ | 起動後に `boot` と 5 秒ごとの `hb` が出る（`make verify`） | 合格（`boot` 1・`hb` 2 を 12 秒で確認） |
+| 単体テスト | デバウンスと同時押し（10 件：PowerOff ステージ・しきい値 2 本を含む）、アイドルタイマー（3 件：リセット・境界・millis ラップ）、バッテリー残量マッピング（5 件）、入力状態エンコード（5 件）、音声ロジック（10 件：標準 IMA-ADPCM・無音アイドルトーン抑止・CRC32 既知値・WAV ヘッダ・録音状態機械・3 回押し・chunk 計算）、IMU ロジック（13 件：単位変換・state 機械・ODR マップ・18 B エンコード・バースト復号）。ホストで実行 | 合格（`make test`・6 スイート計 46 件） |
+| ログ | 起動後に `boot` と 5 秒ごとの `hb` が出る（`make verify`） | 合格（最新 `last_verify.json` で `boot` 1・`hb` 3・`pwr` 1・`imu` 2・`ERROR` 0 を確認） |
 | 回帰 | カーソル・スクロール・クリック・ペアリングが v0.4.0 と同等 | 未実施 |
 | 3 回押し | 単押し・ダブル押しで録音が始まらない。3 回押しで開始・停止する | 未実施 |
 | 録音 | 10 秒で自動停止する。波形を確認する | 未実施 |
@@ -295,7 +306,7 @@ make clean    # クリーン
 | 取得 | 全パケットの CRC32 が一致する。転送時間を記録する | 未実施 |
 | 併用 | 録音中の右クリック、送信中のカーソル操作が動く | 未実施 |
 | 認証 | ペアリングなしで GATT の読み書きと購読ができる | 合格（Pixel 9 で接続・読み出し・購読を確認。ペアリングは発生せず） |
-| OFF・復帰 | 録音後の OFF・復帰で RAM の録音が消えることを確認（仕様どおり） | 未実施 |
+| OFF・復帰 | 録音後の OFF・復帰で RAM の録音が消えることを確認（仕様どおり） | 一部合格（無操作 120 秒による自動 System OFF は実機 USB シリアル消失で直接確認済み。手動 5 秒 OFF・`D7`/`D8` 復帰および録音消失は未実施） |
 | 電力 | 待機・録音・送信時の消費電流を計測する | 未実施 |
 | IMU 開始・停止 | Data の Notify 有効化で IMU 電源 ON・送信開始、無効化・切断で停止する | 合格（購読で `state=1`・50 Hz 送信、購読解除で停止・電源 OFF を確認） |
 | IMU 単位 | 静止時に重力方向の加速度が約 ±1000 mg、角速度が約 0 になる | 合格（静止時 `az=993 mg≈1 g`。単位変換は単体テスト 13 件でも検証） |
@@ -309,11 +320,11 @@ make clean    # クリーン
 ## 5. 未決事項
 
 1. ~~自動 OFF までの時間（`IDLE_OFF_MS`）~~（v0.5.0 で `120000` = 120 秒に確定）
-2. Sense Plus 向けの PlatformIO board ID
+2. ~~Sense Plus 向けの PlatformIO board ID~~（`seeed-xiao-afruitnrf52-nrf52840-plus` で PDM・IMU・BLE 動作確認済み）
 3. ~~Adafruit Bluefruit での音声 GATT の実装可否~~（v0.4.2 で実装済み）。Android の HID 併用は実機で検証中
 4. `D7` / `D8` による System OFF の復帰（GPIO 検出の実装と検証）→ v0.5.0 で実装済み（`PIN_CNF.SENSE` 設定＋`systemOff`）。実機での復帰確認はテスト計画「OFF・復帰」を参照
-5. IMU の `SDA` ピン（`P0.07` / `P0.23`）の実機確認
-6. Arduino 側での内部 I2C の利用方法（専用の TWIM インスタンスとピン指定）
+5. ~~IMU の `SDA` ピン（`P0.07` / `P0.23`）の実機確認~~（`P0.07` で実機 `WHO_AM_I=0x6A` 確認済み）
+6. ~~Arduino 側での内部 I2C の利用方法~~（`Wire1` で実機確認済み）
 7. 既定の出力データレート（50 Hz）と消費電力の実測による見直し
 8. ATT MTU の上限：Android（Pixel 9）から `requestMtu(247)` を要求しても交渉結果は 23 だった。デバイス側の最大 MTU は 247 に設定済み（v0.4.2・`configPrphConn`）。Android 側での再交渉と転送速度の検証が未完了
 
@@ -344,29 +355,33 @@ make clean    # クリーン
 | タグ | 段階 | 内容 |
 | :-- | :-- | :--- |
 | boot | INFO | ファームウェア版・機器名・リセット理由（シリアルが接続された時に 1 回） |
-| hb | INFO | 5 秒ごとの状態（稼働時間・接続・モード・ループの最大周期・ログ欠落数） |
+| hb | INFO | 5 秒ごとの状態（稼働時間・接続・モード・ループ最大周期・ログ欠落数・`in_tx`/`in_fail`・`imu`/`imu_tx`/`imu_fail`） |
 | btn | INFO | ボタンの押下・離上 |
 | chord | INFO / DEBUG | 同時押し（開始は DEBUG、ペアリング初期化は INFO） |
 | mode | INFO | カーソル／スクロールの切替 |
+| hid | DEBUG | HID レポート送信（カーソル・スクロール・クリック） |
 | ble | INFO | 広告の開始、接続・切断（ハンドルと理由）、ボンド消去 |
 | joy | INFO / WARN | 起動時のゼロ点、範囲外のフォールバック |
 | bat | INFO / DEBUG | 残量変化時の % と mV（60 秒ごとの更新） |
-| rec | INFO / ERROR | 録音の開始・停止・保存サイズ・CRC32 完了・PDM 失敗 |
+| rec | INFO / WARN / ERROR | 録音の開始・停止・保存サイズ・CRC32 完了・リング溢れ・PDM 失敗 |
 | aud | INFO / WARN | 音声 GATT：サービス準備・Control コマンド・転送完了・Notify 失敗 |
+| in | INFO | 入力状態 GATT：サービス準備 |
+| imu | INFO / WARN | IMU：起動時 `WHO_AM_I` プローブ・I2C 失敗・購読開始／停止・Config 変更 |
 | perf | WARN | ループの停止（30 ms 超） |
 | pwr | INFO | 電源管理の準備・アイドル自動 OFF・手動 System OFF（v0.5.0） |
 
 - **欠落**：送信が追いつかないときはログを書かずに数えます（`log_drop`）。HID の処理を止めないためです。
-- **単体テスト**：`test/test_input_logic/` がデバウンスと同時押し、`test/test_power_logic/` がアイドルタイマー（自動 OFF 判定）、`test/test_battery/` がバッテリー残量マッピング（分圧換算・% クランプ・EMA）を検証します。
+- **単体テスト**：`test/test_input_logic/`（デバウンス・同時押し）、`test/test_power_logic/`（アイドルタイマー）、`test/test_battery/`（バッテリー残量マッピング）、`test/test_input_state/`（入力状態 13 B エンコード）、`test/test_audio_logic/`（標準 IMA-ADPCM・CRC32・WAV ヘッダ・録音状態・3 回押し）、`test/test_imu_logic/`（単位変換・state 機械・ODR・18 B エンコード）の 6 スイート（計 46 件）を実行します。
 
 ---
 
 ## 7. 変更履歴
 
+- **v0.5.0**：電源管理（2-6）を実装。左右同時押し `≧ 5秒` 離しで System OFF（紫点灯・`ChordEvent::PowerOff`）、無操作 120 秒（`IDLE_OFF_MS`）で自動 System OFF（録音中・音声転送中は抑止）。復帰は `D7`/`D8` の `PIN_CNF.SENSE`（Low・プルアップ）＋グローバル DETECT（リセット扱い・RAM 録音消失）。OFF 前に録音破棄・周辺レール（ジョイスティック／IMU／LED）電源断。起動時の復帰押し抑止（`heldAtBoot`）で誤発火を防止。純ロジック `power_logic`（アイドルタイマー・millis ラップセーフ）を分離し `test_power_logic`（3 件）追加、`test_input_logic` をしきい値 2 本＋PowerOff に拡張（10 件）。HID の動き・音声／入力 GATT のプロトコル契約と UUID は変更なし。
 - **v0.4.6**：IMU データ送信 GATT（2-7）を実装。LSM6DS3TR-C 6 軸（加速度 ±4 g／角速度 ±500 dps）を Wire1 内部 I2C で読み、18 B/サンプルの Notify（既定 50 Hz・実効 ODR 26/52/104 Hz）、Config 読出／書込（`odr`/`state`）、電源レール P1.08 ハイドライブ（Notify 購読中のみ ON・それ以外は OFF）、起動時 WHO_AM_I プローブ（不一致 → `state=2`・Notify 恒久停止）を追加。純ロジックを `imu_logic.h` に分離（ホスト単体テスト `test_imu_logic` 13 件）。HID の動き・音声／入力 GATT のプロトコル契約と UUID は変更なし。
+- **v0.4.5**：ADPCM を標準 IMA 89 ステップ表（`{-1,-1,-1,-1,2,4,6,8}`・delta `(2q+1)·step/8`）へ置換し、無音時の 8 kHz アイドルトーン（「ピー」ノイズ）を解消。Android 検証アプリ（`app/test_app/lib/audio/adpcm.dart`）も同一テーブルへ更新し、`test_audio_logic` に無音アイドルトーン検証を追加（10 件）。
 - **v0.4.4**：録音再生のノイズを修正。Adafruit `PDM` ライブラリの 3 欠点（`begin()` の未設定 DMA アドレス、読み手の遅れでの恒久無効化、`available()`／`read()` の IRQ レース）を、Seeed `Seeed_Arduino_Mic` 方式の vendored ドライバ `src/pdm_mic.cpp`（STARTED 毎の無条件バッファ交互切替・恒久停止なし・`TASKS_START` 前アーム）と ISR→リングバッファ staging に置換。録音開始時の先頭 256 ms（電源投入過渡）は破棄。GATT プロトコル契約・UUID・ADPCM/CRC32/WAV 形式は変更なし。
 - **v0.4.3**：Audio Control 特性の書き込み権限を修正（`setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS)` → `(SECMODE_OPEN, SECMODE_OPEN)`）。第 2 引数は書き込み権限であり `SECMODE_NO_ACCESS`（0x00）だったため、SoftDevice がクライアントの全書き込みを `GATT_WRITE_NOT_PERMIT`（status 3）で拒否し、GET／DELETE／RESEND がすべて失敗していた。Android 側の実機検証で検出。
-- **v0.4.2**：録音（2-4）と音声ファイル取得 GATT（2-5）を実装。PDM マイク 16 kHz・IMA 風 ADPCM 4 bit・RAM 1 件（最大 80 KB）保存。D7 の 3 回押しで録音開始・停止（録音中は左クリック・カーソル／スクロール停止、右クリックは維持）。赤点灯（録音中）・緑点滅（送信中）の LED 表示。音声 GATT（Status / Control / Data・128-bit UUID・暗号化なし）とデバイス側最大 MTU 247 の設定。単体テスト `test_audio_logic`（9 件）を追加。
-- **v0.5.0**：電源管理（2-6）を実装。左右同時押し `≧ 5秒` 離しで System OFF（紫点灯・`ChordEvent::PowerOff`）、無操作 120 秒（`IDLE_OFF_MS`）で自動 System OFF（録音中・音声転送中は抑止）。復帰は `D7`/`D8` の `PIN_CNF.SENSE`（Low・プルアップ）＋グローバル DETECT（リセット扱い・RAM 録音消失）。OFF 前に録音破棄・周辺レール（ジョイスティック／IMU／LED）電源断。起動時の復帰押し抑止（`heldAtBoot`）で誤発火を防止。純ロジック `power_logic`（アイドルタイマー・millis ラップセーフ）を分離し `test_power_logic`（3 件）追加、`test_input_logic` をしきい値 2 本＋PowerOff に拡張（10 件）。HID の動き・音声／入力 GATT のプロトコル契約と UUID は変更なし。
+- **v0.4.2**：録音（2-4）と音声ファイル取得 GATT（2-5）を実装。PDM マイク 16 kHz・ADPCM 4 bit（v0.4.5 で標準 IMA へ置換）・RAM 1 件（最大 80 KB）保存。D7 の 3 回押しで録音開始・停止（録音中は左クリック・カーソル／スクロール停止、右クリックは維持）。赤点灯（録音中）・緑点滅（送信中）の LED 表示。音声 GATT（Status / Control / Data・128-bit UUID・暗号化なし）とデバイス側最大 MTU 247 の設定。単体テスト `test_audio_logic`（9 件→v0.4.5 で 10 件）を追加。
 - **v0.5.0（仕様策定）**：録音（RAM 1 件、ADPCM 10 秒）、D7 の 3 回押しによる録音トリガー、音声 GATT による取得、System OFF による電源管理、IMU データの GATT 配信（既定 50 Hz・18 B/サンプル）を追加。入力状態の GATT（50 Hz・13 B）を追加。ログ出力、純粋ロジックの分離、ホスト単体テスト、自動化（`make check` / `verify`）を追加。音声・IMU・入力の GATT は暗号化を不要に変更。
 - **v0.4.0**：BLE HID マウス、360° アナログカーソル、比例スクロール、起動時ゼロ点補正、左右同時押しジェスチャ。
