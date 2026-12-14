@@ -11,7 +11,7 @@ web/lp/
 ├── js/main.js          # スクロール連動フェードイン
 ├── assets/             # 最適化済み画像（concept.jpg ＋ ケースレンダリング 6 点）
 ├── firebase.json       # Firebase Hosting 設定（public: このフォルダ）
-├── .firebaserc         # デフォルト Firebase プロジェクト（要：実プロジェクトIDに更新）
+├── .firebaserc         # デフォルト Firebase プロジェクト（現在 default: "ringmouse" 設定済み）
 └── README.md           # 本ファイル
 ```
 
@@ -36,7 +36,7 @@ firebase serve
 
 ### 自動（GitHub Actions）
 
-`main` ブランチへ `web/lp/**` を push すると、`.github/workflows/deploy-lp.yml` が自動で Firebase Hosting へデプロイする。
+`main` ブランチへ `web/lp/**` または `.github/workflows/deploy-lp.yml` を push すると、`.github/workflows/deploy-lp.yml` が自動で Firebase Hosting へデプロイする（GitHub Actions 画面からの `workflow_dispatch` 手動実行にも対応）。
 
 必要な GitHub Secrets（リポジトリ設定 → Secrets and variables → Actions）は **1 つのみ**:
 
@@ -62,7 +62,7 @@ firebase deploy --only hosting --project <プロジェクトID>
 1. [Firebase Console](https://console.firebase.google.com/) でプロジェクトを新規作成する
 2. プロジェクト作成時に **Hosting** を有効化する（後からでも追加可能）
 3. サービスアカウントキーを発行し、上記の Secrets を GitHub に登録する
-4. `.firebaserc` の `default` を実際のプロジェクト ID に更新する
+4. ローカルから手動デプロイする場合は、`.firebaserc` の `default`（現在 `"ringmouse"`）が実際のプロジェクト ID と一致していることを確認・必要に応じ更新する（GitHub Actions は `FIREBASE_SERVICE_ACCOUNT` 内の `project_id` を使用）
 
 ## 内容
 

@@ -48,11 +48,11 @@
 
 | コマンド | 用途 | 主なオプション |
 | :--- | :--- | :--- |
-| **`search <query>`**<br>（コマンド名省略可） | キーワード・型番・LCSC 品番で検索（既定で `jlcpcb.com/parts` 互換） | `--scope <all\|in-stock\|presale>`（既定 `all`）、`--in-stock`、`--basic`（Basic Part 限定）、`--no-fee`（Basic/Preferred＝拡張手数料 `\$0` 限定）、`--smt-only`（SMT 自動実装品のみ）、`--min-stock N`、`--package <PKG>`、`--brand <BRAND>`、`--sort <relevance\|stock\|price>`、`--limit N`、`--page N`、`--backend`、`--json`、`--md` |
-| **`info <C番号>`** | 電気仕様パラメータ表・PCBA 条件（MOQ/ロス数/SMT/THT/RoHS）・JLCPCB 詳細 URL・データシート表示 | `--easyeda`（シンボル接頭辞・フットプリント・3D モデル名・ピン数／ピン一覧・Std 版 UUID）、`--download-datasheet [DIR]`（PDF 保存・既定 `board/circuit/datasheets/`）、`--backend`、`--json` |
-| **`bom [Desig:C番号...]`** | 基板枚数指定での PCBA 概算コスト試算（`max(要数+ロス, MOQ)×単価 + 拡張手数料`）＆公式 4 列 BOM CSV 出力 | `--qty N`（基板枚数、既定 `5`）、`--csv <PATH>`（`Comment,Designator,Footprint,JLCPCB Part #` 出力）、`--easyeda`（Footprint 列へ EasyEDA 名を反映）、`--from-cache`、`--json`、`--md` |
-| **`stock [C番号...]`** | 複数品番または仕様書内 LCSC 品番の一括在庫・実装方式確認 | `--from-readme [PATH]`（既定：`board/circuit/README.md`）、`--min-stock N`（低在庫警告閾値、既定 `100`）、`--backend`、`--json`、`--md` |
-| **`cache <save\|list\|rm>`** | `board/circuit/parts_cache.json` の保存・一覧・削除 | `--cache-file <PATH>`、`--backend`、`--json`（`list` 時） |
+| **`search <query>`**<br>（コマンド名省略可） | キーワード・型番・LCSC 品番で検索（既定で `jlcpcb.com/parts` 互換） | `--scope <all\|in-stock\|presale>`（既定 `all`）、`--all-stock`（`--scope all` の別名）、`--in-stock`、`--basic`（Basic Part 限定）、`--no-fee`（Basic/Preferred＝拡張手数料 `$0` 限定）、`--smt-only`（SMT 自動実装品のみ）、`--min-stock N`、`--package <PKG>`、`--brand <BRAND>`、`--sort <relevance\|stock\|price>`、`--limit N`、`--page N`、`--backend <auto\|jlcpcb\|jlcsearch>`、`--json`、`--md` |
+| **`info <C番号>`** | 電気仕様パラメータ表・PCBA 条件（MOQ/ロス数/SMT/THT/RoHS）・JLCPCB 詳細 URL・データシート表示 | `--easyeda`（シンボル接頭辞・フットプリント・3D モデル名・ピン数／ピン一覧・Std 版 UUID）、`--download-datasheet [DIR]`（PDF 保存・既定 `board/circuit/datasheets/`）、`--backend <auto\|jlcpcb\|jlcsearch>`、`--json` |
+| **`bom [Desig:C番号 \| C番号:数量 \| C番号...]`** | 基板枚数指定での PCBA 概算コスト試算（`max(要数+ロス, MOQ)×単価 + 拡張手数料`）＆公式 4 列 BOM CSV 出力 | `--qty N`（基板枚数、既定 `5`）、`--csv <PATH>`（`Comment,Designator,Footprint,JLCPCB Part #` 出力）、`--easyeda`（Footprint 列へ EasyEDA 名を反映）、`--from-cache`、`--cache-file <PATH>`（既定 `board/circuit/parts_cache.json`）、`--backend <auto\|jlcpcb\|jlcsearch>`、`--json`、`--md` |
+| **`stock [C番号...]`** | 複数品番または仕様書内 LCSC 品番の一括在庫・実装方式確認 | `--from-readme [PATH]`（既定：`board/circuit/README.md`）、`--min-stock N`（低在庫警告閾値、既定 `100`）、`--backend <auto\|jlcpcb\|jlcsearch>`、`--json`、`--md` |
+| **`cache <save\|list\|rm>`** | `board/circuit/parts_cache.json` の保存・一覧・削除 | `--cache-file <PATH>`、`--backend <auto\|jlcpcb\|jlcsearch>`、`--json`（`list` 時） |
 
 ---
 
