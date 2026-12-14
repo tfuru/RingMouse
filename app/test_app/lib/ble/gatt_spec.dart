@@ -10,5 +10,9 @@ const String manufacturerNameUuid = '00002a29-0000-1000-8000-00805f9b34fb';
 const String modelNumberUuid = '00002a24-0000-1000-8000-00805f9b34fb';
 const String firmwareRevisionUuid = '00002a26-0000-1000-8000-00805f9b34fb';
 
+// Battery Service (standard, firmware v0.4.1+).
+const String batteryServiceUuid = '0000180f-0000-1000-8000-00805f9b34fb';
+const String batteryLevelUuid = '00002a19-0000-1000-8000-00805f9b34fb';
+
 const int inputStateLen = 13;
 const int expectedNotifyHz = 50;
