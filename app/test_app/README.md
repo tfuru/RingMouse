@@ -11,7 +11,8 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
   2. Input State（ジョイスティック・ボタンの状態）の読み出しと通知レート（50 Hz、seq の欠落なし）
   3. 機器情報（DIS）によるファームウェア版の確認
   4. 操作の確認（左・右・同時押し、ジョイスティック）。画面の指示に従って操作する
-  5. 画面内のイベントログで経過を確認する
+  5. 音声の取得・再生（Audio GATT：Status・Control・Data。CRC32 検証後に再生）
+  6. 画面内のイベントログで経過を確認する
 - **対象外**：HID マウス操作の検証、iOS 対応、製品向けの UI、配布。
 
 ## 2. 実装状況
@@ -22,12 +23,12 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
 | 確認画面（Input State・DIS・操作確認） | 実装済み。ユニットテスト 8 件合格。実機の確認は前提 3 を満たした後に行う |
 | バッテリー残量表示（BAS 読み出し・購読） | 実装済み。ユニットテスト 3 件合格。実機の確認はファームウェア v0.4.1 以上とあわせて行う |
 | IMU の表示（A2） | 未実装（ファームウェアの IMU GATT は実装待ち） |
-| 音声の取得・再生（A3・A4） | 未実装（ファームウェアの音声 GATT は実装待ち） |
+| 音声の取得・再生（A3・A4） | 実装済み。ユニットテスト合格（計 39 件）。実機の確認はファームウェア v0.4.2 以上とあわせて行う |
 
 ## 3. 前提
 
 1. **端末**：Android 12 以上（minSdk 31）。BLE 対応。USB デバッグ（無線デバッグ可）を有効にする。
-2. **ファームウェア**：Input State（[firmware 2-8](../../board/firmware/README.md)）を書き込み済みであること。v0.5.0 作業中の版で、`make verify` と `make test` を確認済み。
+2. **ファームウェア**：Input State（[firmware 2-8](../../board/firmware/README.md)）を書き込み済みであること。音声の取得・再生には v0.4.2 以上（Audio GATT 実装済み）が必要。`make verify` と `make test` を確認済み。
 3. **接続先は 1 台のみ**：RingMouse は同時に 1 つのホストにしか接続できません。**PC・Mac・別のスマホと接続中だと広告が止まり、このアプリから見えません。** 接続先の機器で RingMouse を切断してから実行してください。
 4. **ジョイスティック**：未配線だと、静止時の値がゼロ点の範囲外になり、中心の 2048 に固定されます。そのためカーソルが動き続け、通知レートも下がります（ファームウェアの未決事項）。
 
@@ -38,7 +39,7 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
 | Flutter | 3.44.6（stable）/ Dart 3.12 |
 | JDK | 17（`flutter config --jdk-dir /opt/homebrew/opt/openjdk@17`）。Gradle 9.1.0 は Java 26 以降に非対応 |
 | Android SDK | Platform 37（`compileSdk = 37`） |
-| 依存 | `flutter_reactive_ble ^5.6.0`、`permission_handler ^13.1.1` |
+| 依存 | `flutter_reactive_ble ^5.6.0`、`permission_handler ^13.1.1`、`audioplayers ^6.8.1`（再生用・Android は MediaPlayer 経由） |
 
 ### 手順
 
@@ -63,13 +64,21 @@ app/test_app/
 ├── README.md                    # 本ファイル
 ├── pubspec.yaml
 ├── test/
+│   ├── adpcm_test.dart          # ADPCM デコーダのゴールデン値・往復テスト
+│   ├── audio_transfer_test.dart # 状態解析・転送状態機（seq/再送/サイズ）テスト
 │   ├── battery_test.dart        # バッテリー残量解析のユニットテスト（3 件）
-│   └── input_state_test.dart    # 純粋ロジックのユニットテスト（8 件）
+│   ├── input_state_test.dart    # 純粋ロジックのユニットテスト（8 件）
+│   └── wav_test.dart            # CRC32・WAV ヘッダ・PCM WAV のユニットテスト
 ├── lib/
 │   ├── main.dart                # エントリポイント（MaterialApp）
+│   ├── audio/
+│   │   ├── adpcm.dart           # IMA 風 ADPCM デコーダ（ファームウェア移植）
+│   │   ├── audio_status.dart    # Audio Status（12 B）の解析
+│   │   ├── audio_transfer.dart  # Data 通知の組み立てとストール/RESEND 監視
+│   │   └── wav.dart             # CRC32・WAV ヘッダ解析・PCM16 デコード・再生用 WAV
 │   ├── ble/
 │   │   ├── battery.dart         # Battery Level（1 B・0〜100）の解析
-│   │   ├── gatt_spec.dart       # UUID（Input State・DIS・BAS）と期待値
+│   │   ├── gatt_spec.dart       # UUID（Input State・DIS・BAS・Audio）と期待値
 │   │   ├── ringmouse_ble.dart   # flutter_reactive_ble のラッパー
 │   │   └── permissions.dart     # BLUETOOTH_SCAN / BLUETOOTH_CONNECT
 │   ├── input/
@@ -78,7 +87,7 @@ app/test_app/
 │   │   └── stats.dart           # seq の欠落計数、通知レートの計測
 │   └── ui/
 │       ├── connect_page.dart    # スキャン一覧
-│       └── diag_page.dart       # 接続後の確認画面（自動確認・操作確認・受信値・ログ）
+│       └── diag_page.dart       # 接続後の確認画面（自動確認・操作確認・音声取得・受信値・ログ）
 └── android/
     └── app/
         ├── build.gradle.kts     # minSdk 31・compileSdk 37
@@ -117,6 +126,16 @@ app/test_app/
 
 確認画面の下部に、時刻つきの経過を表示します（最大 200 行）。接続、サービス探索、通知の購読、各確認の結果を記録します。
 
+### 6-4. 音声の取得・再生（確認画面の「音声」セクション）
+
+前提：機器側で D7 を 3 回押し（<300 ms × 3、間隔 ≤400 ms）して録音し、停止済みであること（Status が「保存済み」）。
+
+- **状態表示**：Audio Status（12 B）を読み出し＋購読します。状態（待機・録音中・保存済み・送信中）、録音サイズ、再生時間、CRC32 を表示します。
+- **取得**：Control に GET（0x01）を書き込みます。ファームウェアは Data 通知で WAV イメージ（56 B ヘッダ＋ADPCM ペイロード、最大 80,056 B）を seq 付きで 1 パケット/ループ送信します。アプリは seq 順に組み立て、ストール時は欠番 seq から RESEND（最大 3 回）を要求します。
+- **検証**： CRC32（zlib 互換）が Status の値と一致することを確認し、ADPCM を PCM16 にデコードして再生用 WAV（44 B ヘッダ）を再構築します。
+- **再生**：取得完了後に自動再生します（audioplayers 経由・Android MediaPlayer）。「再生」ボタンで再再生できます。
+- **削除**：Control に DELETE（0x02）を書き込み、機器側の録音を破棄します（アプリ側の再生用データも破棄）。
+
 ## 7. GATT 仕様（ファームウェアとの契約）
 
 | サービス | 特性 | 方向 | 内容 |
@@ -124,7 +143,7 @@ app/test_app/
 | RingMouse Input | Input State | Read / Notify | 13 バイト。50 Hz。暗号化不要（[firmware 2-8](../../board/firmware/README.md)） |
 | RingMouse IMU | Data | Notify | 18 バイト（[firmware 2-7](../../board/firmware/README.md)）。未実装 |
 | RingMouse IMU | Config | Read / Write | `odr` と `state`。未実装 |
-| RingMouse Audio | Status / Control / Data | Read・Write・Notify | [firmware 2-5](../../board/firmware/README.md)。未実装 |
+| RingMouse Audio | Status / Control / Data | Read・Write・Notify | [firmware 2-5](../../board/firmware/README.md)。ファームウェア v0.4.2 で実装。詳細は後述 |
 | Device Information（0x180A） | 製造元・型番・ファームウェア版 | Read | 標準の DIS |
 | Battery Service（0x180F） | Battery Level | Read / Notify | uint8 0〜100%。60 秒間隔で更新（ファームウェア v0.4.1〜） |
 
@@ -138,6 +157,20 @@ app/test_app/
 | `[7..8]` `[9..10]` | norm X・Y（× 1000） | i16 LE |
 | `[11..12]` | ts（ms の下位 16 bit） | u16 LE |
 
+### Audio サービス（8ce0a4b3-3a27-4e32-97a7-31f011c3a843）
+
+UUID はファームウェア README 2-5 で固定（変更禁止）。
+
+| 特性 | UUID | 方向 | 内容 |
+| :--- | :--- | :--- | :--- |
+| Status | 64a70be0-9db0-4d27-a9c7-f63ee93e9858 | Read / Notify | 12 B LE。`[0]` 状態（0 待機・1 録音中・2 保存済み・3 送信中）、`[1]` bit0 録音利用可、`[2..5]` dataBytes（ADPCM ペイロード、ヘッダ除外）、`[6..9]` CRC32、`[10..11]` durationMs |
+| Control | 003d633b-3116-41cf-9697-0345e8b1935b | Write（応答付き） | `0x01` GET（転送開始）／`0x02` DELETE／`0x03` RESEND ＋ seq u16 LE |
+| Data | 6ac068ad-f4e9-43b9-bbe3-283225fe9f1f | Notify | seq（u16 LE）＋ flags（u8、bit0＝最終パケット）＋ WAV ペイロード。MTU 247 では 241 B/chunk |
+
+- **WAV イメージ**：56 B ヘッダ（RIFF＋fmt タグ 0x0011 IMA ADPCM＋fact＋data）＋ ADPCM ペイロード。モノラル 16 kHz・4 bit/サンプル・2 サンプル/バイト（先頭サンプルが下位ニブル）。最大 10 秒＝80,056 B。
+- **CRC32**：zlib 互換（多項式 0xEDB88320）。イメージ全体に対して計算し、Status に格納（確定後は 0 ではない）。
+- **転送**：ファームウェアはループごとに 1 パケット送信。通知失敗時は chunk を 241→64→20 に縮小して同一 seq を再送（MTU が小さい場合、過去 offset と重なるため組み立ては失敗として報告）。本アプリは MTU 247 を交渉するため 241 B のままで完了する。
+
 ## 8. flutter_reactive_ble の使い方（要点）
 
 | 用途 | API |
@@ -147,6 +180,7 @@ app/test_app/
 | MTU | `requestMtu(deviceId:, mtu: 247)`。サービス探索の後に呼ぶ。接続直後は失敗して `0` |
 | サービス探索 | `discoverAllServices(deviceId)` → `getDiscoveredServices(deviceId)` |
 | 読み出し | `readCharacteristic(qualifiedCharacteristic)` |
+| 書き込み | `writeCharacteristicWithResponse(…)`（Audio Control は応答付き書き込み） |
 | 通知 | `subscribeToCharacteristic(qualifiedCharacteristic)`（購読の解除で通知を停止） |
 | 状態 | `statusStream`（`BleStatus`） |
 
@@ -156,7 +190,7 @@ app/test_app/
 
 ### 9-1. ユニットテスト（端末不要）
 
-`flutter test` で 11 件を実行します（Input State の解析 3 件、seq の欠落 2 件、平均レート 2 件、直近レート 1 件、バッテリー解析 3 件）。すべて合格しています。
+`flutter test` で 39 件を実行します（Input State 8 件、バッテリー 3 件、ADPCM デコード 5 件、WAV/CRC32 12 件、音声状態・転送 11 件）。すべて合格しています。
 
 ### 9-2. 実機の確認（Pixel 9 / Android 17）
 
@@ -176,8 +210,7 @@ app/test_app/
 
 1. Android で HID 接続と GATT 接続を同時に保てるか（実装計画 P3・スパイク S3 で検証）
 2. ジョイスティックが未配線のときの扱い（ファームウェアの方針）
-3. IMU・音声の GATT（ファームウェア実装後に画面を追加）
-4. 音声の再生方式（MediaPlayer か AudioTrack か。A4 で決める）
+3. IMU の GATT（ファームウェア実装後に画面を追加）
 
 ## 11. 関連ドキュメント
 

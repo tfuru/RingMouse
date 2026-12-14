@@ -60,6 +60,12 @@ class RingMouseBle {
     return _ble.readCharacteristic(characteristic);
   }
 
+  /// Write with response (the Audio Control characteristic is CHR_PROPS_WRITE,
+  /// i.e. write-with-response in the firmware).
+  Future<void> write(QualifiedCharacteristic characteristic, List<int> value) {
+    return _ble.writeCharacteristicWithResponse(characteristic, value: value);
+  }
+
   /// Notifications. Cancelling the subscription disables notify on the device.
   Stream<List<int>> subscribe(QualifiedCharacteristic characteristic) {
     return _ble.subscribeToCharacteristic(characteristic);
