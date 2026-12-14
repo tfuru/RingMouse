@@ -39,19 +39,47 @@ void test_adpcm_sine_round_trip() {
   int sumAbs = 0;
   int maxAbs = 0;
   const int n = 512;
+  const int warmup = 32;  // ADPCM ramps the step index from 0 at reset; skip
+                          // the startup transient (the recording pipeline also
+                          // discards the mic lead-in).
   int16_t src[n];
   for (int i = 0; i < n; ++i) {
     src[i] = int16_t(12000.0f * sinf(2.0f * 3.14159265f * i / 32.0f));
   }
   for (int i = 0; i < n; ++i) {
     int16_t got = adpcmDecode(dec, adpcmEncode(enc, src[i]));
+    if (i < warmup) continue;
     int diff = abs(int(got) - int(src[i]));
     sumAbs += diff;
     if (diff > maxAbs) maxAbs = diff;
   }
   // 4-bit ADPCM on a loud sine: coarse but bounded error.
-  TEST_ASSERT_LESS_THAN(1500, sumAbs / n);
+  TEST_ASSERT_LESS_THAN(1500, sumAbs / (n - warmup));
   TEST_ASSERT_LESS_THAN(4000, maxAbs);
+}
+
+void test_adpcm_quiet_input_has_no_idle_tone() {
+  // Regression test for the 8 kHz "ピー" noise: the old all-nonnegative
+  // kAdjust pinned the step index at 8, so a constant mic input decoded to
+  // an endless +-step oscillation (peak ~5270, rms ~2283 on real recordings).
+  // Standard IMA must decay the index and track DC closely.
+  AdpcmCodec enc;
+  AdpcmCodec dec;
+  adpcmReset(enc);
+  adpcmReset(dec);
+  int peak = 0;
+  int sumSq = 0;
+  const int n = 4096;
+  const int warmup = 512;
+  for (int i = 0; i < n; ++i) {
+    int16_t got = adpcmDecode(dec, adpcmEncode(enc, int16_t(-26)));
+    if (i < warmup) continue;
+    int v = abs(int(got) + 26);  // deviation from the DC input
+    if (v > peak) peak = v;
+    sumSq += v * v;
+  }
+  TEST_ASSERT_LESS_THAN(64, peak);  // tight around DC, no oscillation tone
+  TEST_ASSERT_LESS_THAN(20, (int)(sumSq / (n - warmup)));  // rms deviation
 }
 
 void test_wav_header_layout() {
@@ -125,6 +153,7 @@ int main() {
   RUN_TEST(test_crc32_streaming_matches_one_shot);
   RUN_TEST(test_adpcm_nibble_range);
   RUN_TEST(test_adpcm_sine_round_trip);
+  RUN_TEST(test_adpcm_quiet_input_has_no_idle_tone);
   RUN_TEST(test_wav_header_layout);
   RUN_TEST(test_rec_machine_transitions);
   RUN_TEST(test_triple_press_fires_on_third);

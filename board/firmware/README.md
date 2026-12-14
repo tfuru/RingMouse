@@ -2,7 +2,7 @@
 
 本ドキュメントは、RingMouse のマイコンファームウェアの開発環境・機能仕様・ビルド手順を定義します。
 
-- **実装済み：v0.4.3**（v0.4.2 ＋ Audio Control の書き込み権限修正）
+- **実装済み：v0.4.5**（v0.4.4 ＋ 録音「ピー」ノイズ修正：ADPCM を標準 IMA 89 ステップ表に統一）
 - **仕様策定：v0.5.0**（電源管理、IMU データ送信、入力状態の送信）。「未実装」と明記した項目は v0.5.0 の対象です。
 
 ---
@@ -68,11 +68,13 @@
 - **保存先**：RAM 上の最新 1 件のみ。新しい録音で上書きします。
 - **消失**：電源 OFF（手動・自動）で録音は消えます。未取得の録音も消えます（仕様として許容）。
 
-**実装メモ（v0.4.2）**：
+**実装メモ（v0.4.2 実装・v0.4.4 ドライバ置換）**：
 
-- Adafruit コアのグローバル `PDM` オブジェクトを使用（`PDM_IRQHandler` がバインド済み）。`setPins(data, clk, pwr)` ＋ `begin(1, 16000)`（1.28 MHz クロック / RATIO 80 で正確な 16 kHz）。`end()` でマイク電源 OFF。
-- ADPCM は 16 ステップ表の自己整合エンコーダ／デコーダ（`audio_logic.cpp`）。予測状態はストリーム全体で連続（ブロックヘッダなし）。エンコーダとデコーダは独立した状態を持つ。
-- WAV イメージは静的 RAM に保持（ヘッダ 56 B ＋ ペイロード最大 80,000 B = 80,056 B）。PDM デュアルバッファ 2×8 KiB と合わせても RAM 使用率は約 43%（237 KiB 中）。
+- **PDM ドライバ**：Adafruit コアの `PDM` ライブラリには 3 つの欠点があり、録音再生がノイズになっていた。(1) `begin()` が DMA バッファアドレス（`SAMPLE.PTR`）を設定せず旧アドレス向きで取得していた（プライマ取得で回避必要）、(2) IRQ ハンドラが読み手の遅れ（オーバーフロー）を検出すると PDM を**恒久的に無効化**するため取得が止まりがち、(3) `available()`／`read()` がそれぞれ独立に IRQ をマスクするため、バッファ切替 IRQ と競合してサンプルが混ざっていた。v0.4.4 で Seeed `Seeed_Arduino_Mic`（`nrf52840_adc.cpp`）方式の自前ドライバ `src/pdm_mic.cpp` に置換：STARTED イベント毎に**無条件でバッファを交互切替**（`SAMPLE.PTR`／`MAXCNT` は二重バッファレジスタのためグリッチフリー）、読み手の遅れでも PDM を止めない（コールバックはコピーのみ。最悪の場合でも新規サンプルを落とすだけ）、`begin()` で `TASKS_START` 前にバッファをアーム（プライマ取得不要）。1.28 MHz クロック / RATIO 80 で正確な 16 kHz、モノラル、CLK 立ち下がりエッジでサンプル（MSM261 仕様）。Adafruit `PDM` ライブラリは `lib_ignore` でビルドから除外。
+- **STAGING**：PDM ISR は満杯になった 4096 サンプル（256 ms 分）を 8192 サンプル（512 ms 分の余裕）のリングバッファへコピーするのみ。ADPCM エンコードはループ Tick（`audioTick`）で行い、ISR を軽く保つ。リング溢れ（ Tick が 512 ms 以上遅延）は WARN を 1 回出力。
+- ADPCM は**標準 IMA 89 ステップ表**の自己整合エンコーダ／デコーダ（`audio_logic.cpp`）。予測状態はストリーム全体で連続（ブロックヘッダなし）。エンコーダとデコーダは独立した状態を持つ。v0.4.5 で従来の 16 ステップ幾何級数表＋非標準 adjust 表（全非負）を標準 IMA（89 表・`{-1,-1,-1,-1,2,4,6,8}`・delta `(2q+1)·step/8`）に置換。旧表は step index が無音入力で高_idx のまま固定され、8 kHz アイドルトーン（「ピー」ノイズ）が発生していた。ワイヤ形式（ニブル・2 サンプル/バイト・fmt タグ `0x0011`）は変更なし。
+- WAV イメージは静的 RAM に保持（ヘッダ 56 B ＋ ペイロード最大 80,000 B = 80,056 B）。DMA バッファ 2×8 KiB と staging リング 16 KiB を加えても RAM 使用率は約 57%（237 KiB 中）。
+- 録音開始時の先頭バッファ（マイク電源投入時の過渡を防ぐため 256 ms 分）は破棄する。旧実装ではこの区間が無音だったのと同じ挙動。
 - 録音トリガーは 2-1 のどおり（D7 の 3 回押し）。録音中は HID ゲートが左クリックとカーソル／スクロールを停止し、右クリックは通常どおり動作する。
 - CRC32（zlib 互換）は録音停止後にループ Tick へ分散して算出し、ループ停止（30 ms 超）を起こさない。
 
@@ -187,6 +189,7 @@ board/firmware/
 │   ├── battery_logic.h  # バッテリー残量の純粋ロジック（Arduino 非依存）
 │   ├── audio_logic.h    # ADPCM・CRC32・WAV ヘッダ・録音状態・3 回押し検出の純粋ロジック（Arduino 非依存）
 │   ├── audio.h          # PDM 録音・ADPCM エンコード・RAM 保持の接点
+│   ├── pdm_mic.h        # vendored nRF52840 PDM ドライバの接点（v0.4.4）
 │   ├── audio_service.h  # 音声 GATT（Status / Control / Data）の接点
 │   ├── battery.h        # バッテリー電圧 sensing と BLE BAS 更新
 │   ├── buttons.h        # ボタン入力と同時押しの接点
@@ -207,6 +210,7 @@ board/firmware/
     ├── led.cpp          # RGB LED の優先順位と点滅
     ├── ble_link.cpp     # BLE 初期化・広告・接続コールバック
     ├── audio.cpp        # PDM 録音・ADPCM エンコード・RAM 保持
+    ├── pdm_mic.cpp      # vendored nRF52840 PDM ドライバ（Seeed 方式・v0.4.4）
     ├── audio_service.cpp# 音声 GATT（Status / Control / Data）
     ├── imu.cpp          # LSM6DS3TR-C 初期化・サンプリング・単位変換（v0.5.0）
     ├── imu_service.cpp  # IMU GATT（Data / Config）（v0.5.0）
@@ -328,6 +332,7 @@ make clean    # クリーン
 
 ## 7. 変更履歴
 
+- **v0.4.4**：録音再生のノイズを修正。Adafruit `PDM` ライブラリの 3 欠点（`begin()` の未設定 DMA アドレス、読み手の遅れでの恒久無効化、`available()`／`read()` の IRQ レース）を、Seeed `Seeed_Arduino_Mic` 方式の vendored ドライバ `src/pdm_mic.cpp`（STARTED 毎の無条件バッファ交互切替・恒久停止なし・`TASKS_START` 前アーム）と ISR→リングバッファ staging に置換。録音開始時の先頭 256 ms（電源投入過渡）は破棄。GATT プロトコル契約・UUID・ADPCM/CRC32/WAV 形式は変更なし。
 - **v0.4.3**：Audio Control 特性の書き込み権限を修正（`setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS)` → `(SECMODE_OPEN, SECMODE_OPEN)`）。第 2 引数は書き込み権限であり `SECMODE_NO_ACCESS`（0x00）だったため、SoftDevice がクライアントの全書き込みを `GATT_WRITE_NOT_PERMIT`（status 3）で拒否し、GET／DELETE／RESEND がすべて失敗していた。Android 側の実機検証で検出。
 - **v0.4.2**：録音（2-4）と音声ファイル取得 GATT（2-5）を実装。PDM マイク 16 kHz・IMA 風 ADPCM 4 bit・RAM 1 件（最大 80 KB）保存。D7 の 3 回押しで録音開始・停止（録音中は左クリック・カーソル／スクロール停止、右クリックは維持）。赤点灯（録音中）・緑点滅（送信中）の LED 表示。音声 GATT（Status / Control / Data・128-bit UUID・暗号化なし）とデバイス側最大 MTU 247 の設定。単体テスト `test_audio_logic`（9 件）を追加。
 - **v0.5.0（仕様策定中）**：録音（RAM 1 件、ADPCM 10 秒）、D7 の 3 回押しによる録音トリガー、音声 GATT による取得、System OFF による電源管理、IMU データの GATT 配信（既定 50 Hz・18 B/サンプル）を追加。入力状態の GATT（50 Hz・13 B）を追加。ログ出力、純粋ロジックの分離、ホスト単体テスト、自動化（`make check` / `verify`）を追加。音声・IMU・入力の GATT は暗号化を不要に変更。
