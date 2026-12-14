@@ -91,3 +91,38 @@
 - ジョイスティックは未調整。静止時の ADC が約 280 で、ゼロ点の範囲外として中心 2048 に固定される。そのため、カーソルの HID レポートが連続送信され、同じ接続の Input State 通知が押し出される（前回は約 32 Hz、今回は 10 Hz）。
 - ハードウェア調整までは、この動作のまま進める（ユーザーの判断）。調整後に通知レートを再測定する。
 - USB の扱い（USB CDC のシリアルログを残すか）は未決。USB は書き込み（DFU）と充電に必要。
+
+---
+
+## P4 録音・音声取得 GATT（v0.4.2・2026-12-14）
+
+### 変更内容
+
+- **純粋ロジック**：`audio_logic.h/.cpp` を追加（ADPCM 16 ステップ表の自己整合エンコーダ／デコーダ、CRC32 ストリーミング、56 B WAV ヘッダ（fmt タグ 0x0011・fact 付き）、録音状態機械、D7 3 回押し検出、chunk 計算）。`test/test_audio_logic/` に 9 件。
+- **録音**：`audio.h/.cpp`。グローバル `PDM`（バリアントの `PIN_PDM_PWR/CLK/DIN` = ピン 19/20/21 = P1.10/P1.00/P0.16）を `begin(1, 16000)`（1.28 MHz / RATIO 80）で使用。デュアルバッファ 2×8 KiB、静的 WAV イメージ 80,056 B（ヘッダ 56 + ペイロード 80,000）。停止時にヘッダをパッチし、CRC32 をループ Tick へ分散算出（2 KiB/Tick）。
+- **音声 GATT**：`audio_service.h/.cpp`。サービス `8ce0a4b3-…`（Status `64a70be0-…` read+notify 12 B、Control `003d633b-…` write、Data `6ac068ad-…` notify）。GET/DELETE/RESEND（seq u16 LE）。転送は Tick ごとに 1 パケット（chunk 241 既定、失敗時 64→20 に縮小）。CCCD 未購読中は一時停止。
+- **統合**：`config.h` にピン・定数追加。`ble_link.cpp` で `configPrphConn(247, 12, 3, 1)`（最大 MTU 247）。`hid_mouse.cpp` に録音ゲート（左クリック・ジョイスティック停止、右クリック維持）。`led.cpp` に赤点灯（録音中）・緑点滅（送信中）。`main.cpp` で 3 回押し → 録音トグルと `audioTick`/`audioServiceTick` 接続。
+- **版数**：`RINGMOUSE_FW_VERSION` 0.4.1 → 0.4.2。
+
+### 決定事項
+
+- ADPCM は標準 89 ステップ表が入手できず（Wikipedia がスタブ）、16 ステップ表の自己整合コーダ／デコーダとした。我々のデコーダが波形検証の参照実装。
+- WAV ヘッダは 56 B（RIFF + fmt 16 B + fact 8 B + data 8 B）。CRC32 は zlib 互換（0xCBF43926 の既知値で検証）。
+- PDM 16 kHz は RATIO 80 で正確（1.28 MHz / 80）。`begin()` の success/fail をログし、失敗時は Idle に戻す。
+- 転送の chunk は Negotiate MTU の-getter が bluefruit.h に無いため 241 固定 + 失敗時フォールバック。
+- 3 回押しは 3 回目のリリースで発火。1〜2 回目は従来どおり左クリック送信（録音中は HID ゲートで抑止）。
+
+### 結果
+
+- `make test`：26 件合格（input_state 5・input_logic 7・battery 5・audio_logic 9）
+- `make check`：ビルド成功。RAM 101672 / 237568 bytes（42.8%）、Flash 132248 / 811008 bytes（16.3%）
+- 実機 3 回押しテスト（2026-12-14）：録音バグを 2 件検出・修正のうえ、修正版で起動再確認。
+
+#### 実機テストで検出したバグと修正
+
+1. **2 倍書き込みバグ**（`audio.cpp`）：エンコードループが `samples` 回（正解は `samples/2`、ADPCM は 2 サンプル/バイト）を反復し、`g_scratch` 範囲外読み出し・`g_wav` 範囲外書き込み（2 件目で 1920 B 超過）・上限 80000 B を 4.9 秒で 81920 B として早期到達していた。`pairs = samples/2` 反復＋`kPayloadMax` クランプに修正。
+2. **先頭バッファ消失**（Adafruit PDM ライブラリ）：`begin()` が PDM バッファアドレスを設定しない（上流で `nrf_pdm_buffer_set` がコメントアウト済み）。起動後初回の録音では DMA が旧アドレス向きで、256 ms 分（4096 B）しか取得できず以降停止していた。`audioInit()` でプライマ取得（begin → 350 ms → end）を行い、最初の STARTED IRQ で DMA を有効 RAM に向けるよう修正。
+3. ストール監視追加：録音中に 600 ms 以上マイクデータが来ない場合 WARN を 1 回出力（バグ 2 の再発検知用）。
+
+- 修正後再確認（0.4.2）：起動ログ正常（768 ms で `rec: audio ready`＝プライマ込み、ERROR・WARN なし）。修正版ビルドでの録音実機再検証は次のタスク。
+- 未実施：BLE 経由の取得実機検証、Android 側 MTU 交渉の再検証

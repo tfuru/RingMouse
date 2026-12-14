@@ -2,8 +2,8 @@
 
 本ドキュメントは、RingMouse のマイコンファームウェアの開発環境・機能仕様・ビルド手順を定義します。
 
-- **実装済み：v0.4.1**（BLE HID マウス、アナログカーソル・比例スクロール、左右同時押しジェスチャ、GATT Battery Level）
-- **仕様策定：v0.5.0**（録音、音声ファイル取得、電源管理、IMU データ送信、入力状態の送信）。「未実装」と明記した項目は v0.5.0 の対象です。
+- **実装済み：v0.4.2**（v0.4.1 ＋ 録音（PDM マイク・ADPCM・RAM 1 件）＋ 音声ファイル取得 GATT）
+- **仕様策定：v0.5.0**（電源管理、IMU データ送信、入力状態の送信）。「未実装」と明記した項目は v0.5.0 の対象です。
 
 ---
 
@@ -59,7 +59,7 @@
   - **緑点滅（v0.5.0）：音声ファイル送信中**
   - 消灯：BLE 接続済・カーソル操作中（背側 XIAO が目立たないよう常時消灯）
 
-### 2-4. 録音（v0.5.0・未実装）
+### 2-4. 録音（v0.4.2 で実装）
 
 - **マイク**：PDM マイク。電源 `MIC_PWR` = `P1.10`（D19）、クロック `PDM_CLK` = `P1.00`（D20）、データ `PDM_DATA` = `P0.16`（D21）。マイク電源は録音中のみ ON にします。
 - **サンプリング**：16 kHz、モノラル。
@@ -68,7 +68,15 @@
 - **保存先**：RAM 上の最新 1 件のみ。新しい録音で上書きします。
 - **消失**：電源 OFF（手動・自動）で録音は消えます。未取得の録音も消えます（仕様として許容）。
 
-### 2-5. 音声ファイル取得（GATT・v0.5.0・未実装）
+**実装メモ（v0.4.2）**：
+
+- Adafruit コアのグローバル `PDM` オブジェクトを使用（`PDM_IRQHandler` がバインド済み）。`setPins(data, clk, pwr)` ＋ `begin(1, 16000)`（1.28 MHz クロック / RATIO 80 で正確な 16 kHz）。`end()` でマイク電源 OFF。
+- ADPCM は 16 ステップ表の自己整合エンコーダ／デコーダ（`audio_logic.cpp`）。予測状態はストリーム全体で連続（ブロックヘッダなし）。エンコーダとデコーダは独立した状態を持つ。
+- WAV イメージは静的 RAM に保持（ヘッダ 56 B ＋ ペイロード最大 80,000 B = 80,056 B）。PDM デュアルバッファ 2×8 KiB と合わせても RAM 使用率は約 43%（237 KiB 中）。
+- 録音トリガーは 2-1 のどおり（D7 の 3 回押し）。録音中は HID ゲートが左クリックとカーソル／スクロールを停止し、右クリックは通常どおり動作する。
+- CRC32（zlib 互換）は録音停止後にループ Tick へ分散して算出し、ループ停止（30 ms 超）を起こさない。
+
+### 2-5. 音声ファイル取得（GATT・v0.4.2 で実装）
 
 アプリ側の仕様は未決定です。本節は、ファームウェアが提供する仕様のみを定義します。
 
@@ -87,6 +95,19 @@
 - **整合性**：受信データを Status の CRC32 と照合します。欠落した seq は `RESEND` で再要求します。
 - **手順**：① Status を読む → ② 録音があれば `GET` → ③ Data を受信 → ④ CRC32 の一致を確認 → ⑤ 必要なら `DELETE`。
 - **制約**：ボンド先のホストと接続している間だけ取得できます。
+
+**実装メモ（v0.4.2）**：
+
+- UUID（uuid4・変更禁止）：
+  - サービス：`8ce0a4b3-3a27-4e32-97a7-31f011c3a843`
+  - Status：`64a70be0-9db0-4d27-a9c7-f63ee93e9858`
+  - Control：`003d633b-3116-41cf-9697-0345e8b1935b`
+  - Data：`6ac068ad-f4e9-43b9-bbe3-283225fe9f1f`
+- Status の値（12 B・リトルエンディアン）：`[0]` 状態（0 待機 / 1 録音中 / 2 保存済み / 3 送信中）、`[1]` bit0 録音あり、`[2..5]` dataBytes（WAV ヘッダを除く）、`[6..9]` WAV 全体 CRC32、`[10..11]` 長さ ms。値が変わったときのみ Notify。
+- Control の書き込み：`0x01`（1 B）／`0x02`（1 B）／`0x03` ＋ seq（u16 LE、計 3 B）。
+- 転送はループ Tick ごとに 1 パケット（既定 chunk = 241 B）。Notify 失敗時は chunk を 64 B → 20 B に縮小して同一 seq を再試行（交渉 MTU が小さい場合のフォールバック）。
+- デバイス側の最大 MTU を 247 に設定（`configPrphConn`）。未決事項 8 の Android 側交渉は再検証が必要。
+- Data の CCCD 未購読の間は転送を一時停止（GET は待機状態になる）。
 
 ### 2-6. 電源管理（v0.5.0・未実装）
 
@@ -156,6 +177,7 @@ board/firmware/
 ├── test/
 │   ├── test_input_logic/  # ホストで実行する単体テスト（デバウンス・同時押し）
 │   ├── test_input_state/  # 入力状態 GATT のエンコード検証
+│   ├── test_audio_logic/  # 音声ロジックの単体テスト（ADPCM・CRC32・WAV ヘッダ・録音状態・3 回押し）
 │   └── test_battery/      # バッテリー残量マッピングの単体テスト
 ├── logs/                # 自動化の出力（シリアルログ・結果 JSON。Git 管理外）
 ├── include/
@@ -163,6 +185,9 @@ board/firmware/
 │   ├── app_state.h      # 列挙型（入力モード・同時押しの段階）
 │   ├── input_logic.h    # デバウンス・同時押しの純粋ロジック（Arduino 非依存）
 │   ├── battery_logic.h  # バッテリー残量の純粋ロジック（Arduino 非依存）
+│   ├── audio_logic.h    # ADPCM・CRC32・WAV ヘッダ・録音状態・3 回押し検出の純粋ロジック（Arduino 非依存）
+│   ├── audio.h          # PDM 録音・ADPCM エンコード・RAM 保持の接点
+│   ├── audio_service.h  # 音声 GATT（Status / Control / Data）の接点
 │   ├── battery.h        # バッテリー電圧 sensing と BLE BAS 更新
 │   ├── buttons.h        # ボタン入力と同時押しの接点
 │   ├── joystick.h       # ジョイスティックの校正と読み取り
@@ -181,8 +206,8 @@ board/firmware/
     ├── hid_mouse.cpp    # HID レポート送信・Tap 取り込み
     ├── led.cpp          # RGB LED の優先順位と点滅
     ├── ble_link.cpp     # BLE 初期化・広告・接続コールバック
-    ├── audio.cpp        # PDM 録音・ADPCM エンコード・RAM 保持（v0.5.0）
-    ├── audio_service.cpp# 音声 GATT（Status / Control / Data）（v0.5.0）
+    ├── audio.cpp        # PDM 録音・ADPCM エンコード・RAM 保持
+    ├── audio_service.cpp# 音声 GATT（Status / Control / Data）
     ├── imu.cpp          # LSM6DS3TR-C 初期化・サンプリング・単位変換（v0.5.0）
     ├── imu_service.cpp  # IMU GATT（Data / Config）（v0.5.0）
     ├── input_service.cpp# 入力状態 GATT（v0.5.0）
@@ -206,11 +231,12 @@ make clean    # クリーン
 
 | 定数 | 値 | 用途 |
 | :--- | :--- | :--- |
-| `PIN_MIC_PWR` / `PIN_PDM_CLK` / `PIN_PDM_DATA` | `P1.10` / `P1.00` / `P0.16` | PDM マイク |
+| `PIN_MIC_PWR`（= `PIN_PDM_PWR`） | `P1.10`（ピン 19） | PDM マイク電源（録音中のみ ON） |
+| `PIN_PDM_CLK` / `PIN_PDM_DIN`（バリアント定義） | `P1.00`（ピン 20）/ `P0.16`（ピン 21） | PDM クロック / データ |
 | `AUDIO_SAMPLE_RATE` | `16000` | サンプリング周波数 [Hz] |
-| `AUDIO_MAX_SEC` | `10` | 最大録音時間 [s] |
-| `TRIPLE_TAP_MAX_MS` | `300` | 3 回押し判定：1 回の押下時間の上限 [ms] |
-| `TRIPLE_TAP_GAP_MS` | `400` | 3 回押し判定：押下の間隔の上限 [ms] |
+| `AUDIO_MAX_MS` | `10000` | 最大録音時間 [ms]（到達で自動停止） |
+| `AUDIO_TRIPLE_TAP_MS` | `300` | 3 回押し判定：1 回の押下時間の上限 [ms] |
+| `AUDIO_TRIPLE_GAP_MS` | `400` | 3 回押し判定：押下の間隔の上限 [ms] |
 | `IDLE_OFF_MS` | 未定 | 自動 OFF までの無操作時間 |
 | `PIN_IMU_PWR` / `PIN_IMU_SDA` / `PIN_IMU_SCL` | `P1.08` / `P0.07` / `P0.27` | IMU（内部 I2C）。`SDA` は実機で確認 |
 | `IMU_I2C_ADDR` | `0x6A` | LSM6DS3TR-C |
@@ -226,7 +252,7 @@ make clean    # クリーン
 
 | 試験 | 合格条件 | 結果 |
 | :--- | :--- | :--- |
-| 単体テスト | デバウンスと同時押しの判定（7 件）、バッテリー残量マッピング（5 件）。ホストで実行 | 合格（`make test`） |
+| 単体テスト | デバウンスと同時押しの判定（7 件）、バッテリー残量マッピング（5 件）、音声ロジック（9 件：ADPCM・CRC32 既知値・WAV ヘッダ・録音状態機械・3 回押し・chunk 計算）。ホストで実行 | 合格（`make test`） |
 | ログ | 起動後に `boot` と 5 秒ごとの `hb` が出る（`make verify`） | 合格（`boot` 1・`hb` 2 を 12 秒で確認） |
 | 回帰 | カーソル・スクロール・クリック・ペアリングが v0.4.0 と同等 | 未実施 |
 | 3 回押し | 単押し・ダブル押しで録音が始まらない。3 回押しで開始・停止する | 未実施 |
@@ -250,12 +276,12 @@ make clean    # クリーン
 
 1. 自動 OFF までの時間（`IDLE_OFF_MS`）
 2. Sense Plus 向けの PlatformIO board ID
-3. Adafruit Bluefruit での音声 GATT の実装可否と、Android の HID 併用（実装計画 P3・スパイク S3 で検証）
+3. ~~Adafruit Bluefruit での音声 GATT の実装可否~~（v0.4.2 で実装済み）。Android の HID 併用は実機で検証中
 4. `D7` / `D8` による System OFF の復帰（GPIO 検出の実装と検証）
 5. IMU の `SDA` ピン（`P0.07` / `P0.23`）の実機確認
 6. Arduino 側での内部 I2C の利用方法（専用の TWIM インスタンスとピン指定）
 7. 既定の出力データレート（50 Hz）と消費電力の実測による見直し
-8. ATT MTU の上限：Android（Pixel 9）から `requestMtu(247)` を要求しても交渉結果は 23 だった。デバイス側の最大 MTU 設定を確認して上げる（音声転送の速度に直結）
+8. ATT MTU の上限：Android（Pixel 9）から `requestMtu(247)` を要求しても交渉結果は 23 だった。デバイス側の最大 MTU は 247 に設定済み（v0.4.2・`configPrphConn`）。Android 側での再交渉と転送速度の検証が未完了
 
 ---
 
@@ -291,6 +317,8 @@ make clean    # クリーン
 | ble | INFO | 広告の開始、接続・切断（ハンドルと理由）、ボンド消去 |
 | joy | INFO / WARN | 起動時のゼロ点、範囲外のフォールバック |
 | bat | INFO / DEBUG | 残量変化時の % と mV（60 秒ごとの更新） |
+| rec | INFO / ERROR | 録音の開始・停止・保存サイズ・CRC32 完了・PDM 失敗 |
+| aud | INFO / WARN | 音声 GATT：サービス準備・Control コマンド・転送完了・Notify 失敗 |
 | perf | WARN | ループの停止（30 ms 超） |
 
 - **欠落**：送信が追いつかないときはログを書かずに数えます（`log_drop`）。HID の処理を止めないためです。
@@ -300,5 +328,6 @@ make clean    # クリーン
 
 ## 7. 変更履歴
 
+- **v0.4.2**：録音（2-4）と音声ファイル取得 GATT（2-5）を実装。PDM マイク 16 kHz・IMA 風 ADPCM 4 bit・RAM 1 件（最大 80 KB）保存。D7 の 3 回押しで録音開始・停止（録音中は左クリック・カーソル／スクロール停止、右クリックは維持）。赤点灯（録音中）・緑点滅（送信中）の LED 表示。音声 GATT（Status / Control / Data・128-bit UUID・暗号化なし）とデバイス側最大 MTU 247 の設定。単体テスト `test_audio_logic`（9 件）を追加。
 - **v0.5.0（仕様策定中）**：録音（RAM 1 件、ADPCM 10 秒）、D7 の 3 回押しによる録音トリガー、音声 GATT による取得、System OFF による電源管理、IMU データの GATT 配信（既定 50 Hz・18 B/サンプル）を追加。入力状態の GATT（50 Hz・13 B）を追加。ログ出力、純粋ロジックの分離、ホスト単体テスト、自動化（`make check` / `verify`）を追加。音声・IMU・入力の GATT は暗号化を不要に変更。
 - **v0.4.0**：BLE HID マウス、360° アナログカーソル、比例スクロール、起動時ゼロ点補正、左右同時押しジェスチャ。

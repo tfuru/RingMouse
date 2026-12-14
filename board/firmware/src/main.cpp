@@ -2,6 +2,8 @@
 #include <nrf.h>
 
 #include "app_state.h"
+#include "audio.h"
+#include "audio_service.h"
 #include "battery.h"
 #include "ble_link.h"
 #include "buttons.h"
@@ -23,6 +25,7 @@ bool     g_bootLogged   = false;
 uint32_t g_lastLoopMs   = 0;
 uint32_t g_maxLoopMs    = 0;
 uint32_t g_heartbeatMs  = 0;
+audio::TapChain g_tapChain;  // D7 triple-press -> recording toggle
 
 void applyChordEvent(ChordEvent event, uint32_t now) {
   switch (event) {
@@ -103,6 +106,8 @@ void setup() {
   initJoystickAndCalibrate();
 
   bleInit();
+  audio::audioInit();
+  audioServiceInit();
   inputServiceInit();
   batteryInit();  // After BLE stack: first sample may notify BAS
   startAdvertising();
@@ -134,11 +139,29 @@ void loop() {
   applyChordEvent(chord.event, now);
   if (!chord.consumed) {
     captureFastTaps(now);
+    // D7 triple short press (< 300 ms each, gap <= 400 ms): toggle recording.
+    // Presses 1-2 still send left clicks as usual; clicks are suppressed
+    // by the HID gate while recording, but detection keeps running.
+    if (g_btnLeft.justReleased) {
+      uint32_t dur = now - g_btnLeft.pressedSinceMs;
+      if (audio::triplePressFeed(g_tapChain, now, dur,
+                                 AUDIO_TRIPLE_TAP_MS, AUDIO_TRIPLE_GAP_MS)) {
+        if (audio::audioRecording()) {
+          audio::audioStop();
+          LOG_INFO("rec", "stop (triple press)");
+        } else {
+          audio::audioStart(now);
+          LOG_INFO("rec", "start (triple press)");
+        }
+      }
+    }
   }
 
   processMouseHid(now, joyX, joyY, joyActive, chordActive());
   updateStatusLed(now, chordPairArmed(), currentInputMode(), bleConnected());
   publishInputState(now);
+  audio::audioTick(now);
+  audioServiceTick(now);
 
   // Periodic battery refresh (BLE BAS)
   static uint32_t lastBatMs = 0;

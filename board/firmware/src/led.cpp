@@ -1,5 +1,7 @@
 #include <Arduino.h>
 
+#include "audio.h"
+#include "audio_service.h"
 #include "config.h"
 #include "led.h"
 
@@ -42,6 +44,19 @@ void updateStatusLed(uint32_t now, bool pairArmed, InputMode mode, bool connecte
     setRgbLed(g_ledPulsePin == LED_RED,
               g_ledPulsePin == LED_GREEN,
               g_ledPulsePin == LED_BLUE);
+    return;
+  }
+
+  // Recording in progress: red solid (highest priority state indication)
+  if (audio::audioRecording()) {
+    setRgbLed(true, false, false);
+    return;
+  }
+
+  // Audio file transfer in progress: green blink
+  if (audioServiceBusy()) {
+    bool blinkOn = ((now / 250) % 2) == 0;
+    setRgbLed(false, blinkOn, false);
     return;
   }
 
