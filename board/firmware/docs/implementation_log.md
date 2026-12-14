@@ -126,3 +126,20 @@
 
 - 修正後再確認（0.4.2）：起動ログ正常（768 ms で `rec: audio ready`＝プライマ込み、ERROR・WARN なし）。修正版ビルドでの録音実機再検証は次のタスク。
 - 未実施：BLE 経由の取得実機検証、Android 側 MTU 交渉の再検証
+
+## P5 音声取得 GATT の実機検証と Control 書き込み権限修正（v0.4.3・2026-12-14）
+
+### 変更内容
+
+- **権限修正**（`audio_service.cpp`）：Audio Control 特性の `setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS)` を `(SECMODE_OPEN, SECMODE_OPEN)` に修正。第 2 引数は**書き込み権限**であり、`SECMODE_NO_ACCESS`（0x00）のため SoftDevice がクライアントの全書き込みを `GATT_WRITE_NOT_PERMIT`（GATT status 3）で拒否し、GET／DELETE／RESEND がすべて失敗していた。Status・Data（read／notify のみ）は従来どおり `SECMODE_NO_ACCESS` で正しい。
+- **版数**：`RINGMOUSE_FW_VERSION` 0.4.2 → 0.4.3。
+
+### 決定事項
+
+- 検出経路：Android 確認アプリ（test_app）の実機検証で `GenericFailure<WriteCharacteristicFailure>(status 3 GATT_WRITE_NOT_PERMIT)` として検出。アプリ側でも GET 書き込み失敗時に転送状態機を破棄するよう修正（旧実装ではストール監視が孤立し、失敗後の RESEND を不要発火していた）。
+- UUID・プロトコル契約は変更なし（README 2-5 の変更禁止遵守）。
+
+### 結果
+
+- `make check`：ビルド成功。RAM 101672 / 237568 bytes（42.8%）、Flash 132248 / 811008 bytes（16.3%）。`make test`：26 件合格。
+- 書き込み権限修正版（0.4.3）を機に書き込み済み。BLE 経由の音声取得の完全な実機検証（録音→取得→CRC32→再生）は、D7 の 3 回押しによる録音が必要なためユーザー操作とあわせて次タスクで実施。

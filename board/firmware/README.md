@@ -2,7 +2,7 @@
 
 本ドキュメントは、RingMouse のマイコンファームウェアの開発環境・機能仕様・ビルド手順を定義します。
 
-- **実装済み：v0.4.2**（v0.4.1 ＋ 録音（PDM マイク・ADPCM・RAM 1 件）＋ 音声ファイル取得 GATT）
+- **実装済み：v0.4.3**（v0.4.2 ＋ Audio Control の書き込み権限修正）
 - **仕様策定：v0.5.0**（電源管理、IMU データ送信、入力状態の送信）。「未実装」と明記した項目は v0.5.0 の対象です。
 
 ---
@@ -328,6 +328,7 @@ make clean    # クリーン
 
 ## 7. 変更履歴
 
+- **v0.4.3**：Audio Control 特性の書き込み権限を修正（`setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS)` → `(SECMODE_OPEN, SECMODE_OPEN)`）。第 2 引数は書き込み権限であり `SECMODE_NO_ACCESS`（0x00）だったため、SoftDevice がクライアントの全書き込みを `GATT_WRITE_NOT_PERMIT`（status 3）で拒否し、GET／DELETE／RESEND がすべて失敗していた。Android 側の実機検証で検出。
 - **v0.4.2**：録音（2-4）と音声ファイル取得 GATT（2-5）を実装。PDM マイク 16 kHz・IMA 風 ADPCM 4 bit・RAM 1 件（最大 80 KB）保存。D7 の 3 回押しで録音開始・停止（録音中は左クリック・カーソル／スクロール停止、右クリックは維持）。赤点灯（録音中）・緑点滅（送信中）の LED 表示。音声 GATT（Status / Control / Data・128-bit UUID・暗号化なし）とデバイス側最大 MTU 247 の設定。単体テスト `test_audio_logic`（9 件）を追加。
 - **v0.5.0（仕様策定中）**：録音（RAM 1 件、ADPCM 10 秒）、D7 の 3 回押しによる録音トリガー、音声 GATT による取得、System OFF による電源管理、IMU データの GATT 配信（既定 50 Hz・18 B/サンプル）を追加。入力状態の GATT（50 Hz・13 B）を追加。ログ出力、純粋ロジックの分離、ホスト単体テスト、自動化（`make check` / `verify`）を追加。音声・IMU・入力の GATT は暗号化を不要に変更。
 - **v0.4.0**：BLE HID マウス、360° アナログカーソル、比例スクロール、起動時ゼロ点補正、左右同時押しジェスチャ。
