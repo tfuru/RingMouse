@@ -14,6 +14,7 @@ import '../ble/battery.dart';
 import '../ble/gatt_spec.dart';
 import '../ble/ringmouse_ble.dart';
 import '../diag/stats.dart';
+import '../imu/imu_sample.dart';
 import '../input/input_state.dart';
 
 enum CheckStatus { waiting, running, pass, fail }
@@ -102,6 +103,16 @@ class _DiagPageState extends State<DiagPage> {
   String _audioNote = '';
   String _playState = '';
 
+  // IMU stream (firmware v0.4.6+, README 2-7). The device powers the IMU
+  // only while Data notify is subscribed, so we subscribe on connect.
+  StreamSubscription<List<int>>? _imuSub;
+  final _imuSeq = SeqTracker();
+  final _imuRate = SlidingRate();
+  ImuSample? _latestImu;
+  ImuConfig? _imuConfig;
+  double _imuLiveHz = 0;
+  int _imuUiMs = 0; // Throttle UI rebuilds to ~10 Hz (stream is up to 100 Hz)
+
   String get _deviceId => widget.device.id;
 
   @override
@@ -121,6 +132,7 @@ class _DiagPageState extends State<DiagPage> {
     _connSub?.cancel();
     _audioStatusSub?.cancel();
     _audioDataSub?.cancel();
+    _imuSub?.cancel();
     _transfer?.dispose();
     _audioPlayer.dispose();
     super.dispose();
@@ -139,12 +151,14 @@ class _DiagPageState extends State<DiagPage> {
               _connected = true;
               _setCheck('conn', CheckStatus.pass, '接続済み');
               _initAudio();
+              _initImu();
               _runChecks();
             } else if (state == DeviceConnectionState.disconnected) {
               _connected = false;
               _stopInput();
               _stopBattery();
               _stopAudio();
+              _stopImu();
               _addEvent('切断');
             }
           },
@@ -161,6 +175,7 @@ class _DiagPageState extends State<DiagPage> {
     _stopInput();
     _stopBattery();
     _stopAudio();
+    _stopImu();
     _connected = false;
     if (!mounted) return;
     setState(() => _connState = DeviceConnectionState.disconnected);
@@ -505,6 +520,117 @@ class _DiagPageState extends State<DiagPage> {
     }
   }
 
+  // ---- IMU stream (README 2-7) ----
+
+  /// Subscribes to IMU Data and reads the initial Config. The device powers
+  /// the IMU only while notify is enabled, so this starts the stream.
+  void _initImu() {
+    final dataQc = _ble.characteristic(_deviceId, imuServiceUuid, imuDataUuid);
+    final configQc = _ble.characteristic(_deviceId, imuServiceUuid, imuConfigUuid);
+
+    _addEvent('[imu] Config 読み出し');
+    _ble.read(configQc).then((bytes) {
+      final cfg = ImuConfig.tryParse(bytes);
+      if (cfg == null) {
+        _addEvent('[imu] Config の値が不正: ${bytes.length} B');
+        return;
+      }
+      if (mounted) setState(() => _imuConfig = cfg);
+    }).catchError((Object e) {
+      _addEvent('[imu] Config 読み出しエラー: $e');
+    });
+
+    _imuSeq.reset();
+    _addEvent('[imu] Data 通知を購読');
+    _imuSub = _ble
+        .subscribe(dataQc)
+        .listen(_onImuNotify, onError: (Object e) => _addEvent('[imu] 通知エラー: $e'));
+  }
+
+  void _stopImu() {
+    if (_imuSub == null) return;
+    _imuSub?.cancel();
+    _imuSub = null;
+    _imuSeq.reset();
+    if (mounted) {
+      setState(() {
+        _latestImu = null;
+        _imuConfig = null;
+        _imuLiveHz = 0;
+      });
+    }
+    _addEvent('[imu] 通知の購読を解除');
+  }
+
+  void _onImuNotify(List<int> bytes) {
+    final s = ImuSample.tryParse(bytes);
+    if (s == null) {
+      _addEvent('[imu] サンプル長が不正: ${bytes.length} B');
+      return;
+    }
+    final now = _nowMs();
+    _imuSeq.add(s.seq);
+    _imuRate.add(now);
+    _latestImu = s;
+    // Throttle rebuilds: the stream runs at up to 100 Hz.
+    if (now - _imuUiMs >= 100) {
+      _imuUiMs = now;
+      if (mounted) setState(() => _imuLiveHz = _imuRate.hz(now));
+    }
+  }
+
+  Future<void> _imuSetOdr(int odr) async {
+    final configQc = _ble.characteristic(_deviceId, imuServiceUuid, imuConfigUuid);
+    _addEvent('[imu] Config 書き込み: odr=$odr（${ImuConfig.odrHz[odr]} Hz）');
+    try {
+      await _ble.write(configQc, [odr]);
+      final bytes = await _ble.read(configQc);
+      final cfg = ImuConfig.tryParse(bytes);
+      if (cfg != null && mounted) setState(() => _imuConfig = cfg);
+    } catch (e) {
+      _addEvent('[imu] Config 書き込み／読み出しエラー: $e');
+    }
+  }
+
+  Widget _imuSection() {
+    final cfg = _imuConfig;
+    final s = _latestImu;
+    final lines = <String>[];
+    lines.add(
+      '状態: ${cfg?.stateLabel ?? '未取得'}   '
+      'ODR: ${cfg?.odrLabel ?? '-'}   '
+      '受信 ${_imuLiveHz.toStringAsFixed(1)} Hz',
+    );
+    lines.add('seq 欠落 ${_imuSeq.missing}（${_imuSeq.gapEvents} 回）');
+    if (s == null) {
+      lines.add('（未受信）');
+    } else {
+      lines.add('ts ${s.tsMs} ms   seq ${s.seq}');
+      lines.add('加速度  X ${s.axMg}  Y ${s.ayMg}  Z ${s.azMg}  [mg]');
+      String dps(int v01) => (v01 / 10).toStringAsFixed(1);
+      lines.add('角速度  X ${dps(s.gx01)}  Y ${dps(s.gy01)}  Z ${dps(s.gz01)}  [dps]');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final line in lines)
+          Text(line, style: const TextStyle(fontFamily: 'monospace')),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var i = 0; i < ImuConfig.odrHz.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: _connected ? () => _imuSetOdr(i) : null,
+                child: Text('${ImuConfig.odrHz[i]} Hz'),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
   Future<String> _readText(String charUuid) async {
     final bytes = await _ble.read(
       _ble.characteristic(_deviceId, deviceInfoServiceUuid, charUuid),
@@ -774,6 +900,9 @@ class _DiagPageState extends State<DiagPage> {
           const Divider(height: 24),
           Text('受信値（最新）', style: theme.textTheme.titleSmall),
           _liveSection(),
+          const Divider(height: 24),
+          Text('IMU（LSM6DS3TR-C）', style: theme.textTheme.titleSmall),
+          _imuSection(),
           const Divider(height: 24),
           Text('音声の取得・再生', style: theme.textTheme.titleSmall),
           _audioSection(),

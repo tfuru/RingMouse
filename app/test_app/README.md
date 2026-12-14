@@ -12,7 +12,8 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
   3. 機器情報（DIS）によるファームウェア版の確認
   4. 操作の確認（左・右・同時押し、ジョイスティック）。画面の指示に従って操作する
   5. 音声の取得・再生（Audio GATT：Status・Control・Data。CRC32 検証後に再生）
-  6. 画面内のイベントログで経過を確認する
+  6. IMU の値表示（IMU GATT：Data 通知の加速度・角速度、Config による ODR 切替）
+  7. 画面内のイベントログで経過を確認する
 - **対象外**：HID マウス操作の検証、iOS 対応、製品向けの UI、配布。
 
 ## 2. 実装状況
@@ -22,13 +23,13 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
 | スキャン・接続・MTU・サービス探索（A1） | 実装済み。実機確認済み（Pixel 9 / Android 17） |
 | 確認画面（Input State・DIS・操作確認） | 実装済み。ユニットテスト 8 件合格。実機の確認は前提 3 を満たした後に行う |
 | バッテリー残量表示（BAS 読み出し・購読） | 実装済み。ユニットテスト 3 件合格。実機の確認はファームウェア v0.4.1 以上とあわせて行う |
-| IMU の表示（A2） | 未実装（ファームウェアの IMU GATT は実装待ち） |
+| IMU の表示（A2） | 実装済み。ユニットテスト 7 件合格。実機の確認はファームウェア v0.4.6 以上とあわせて行う |
 | 音声の取得・再生（A3・A4） | 実装済み。ユニットテスト合格（計 39 件）。実機の確認はファームウェア v0.4.2 以上とあわせて行う |
 
 ## 3. 前提
 
 1. **端末**：Android 12 以上（minSdk 31）。BLE 対応。USB デバッグ（無線デバッグ可）を有効にする。
-2. **ファームウェア**：Input State（[firmware 2-8](../../board/firmware/README.md)）を書き込み済みであること。音声の取得・再生には v0.4.2 以上（Audio GATT 実装済み）が必要。`make verify` と `make test` を確認済み。
+2. **ファームウェア**：Input State（[firmware 2-8](../../board/firmware/README.md)）を書き込み済みであること。音声の取得・再生には v0.4.2 以上（Audio GATT 実装済み）、IMU の表示には v0.4.6 以上（IMU GATT 実装済み）が必要。`make verify` と `make test` を確認済み。
 3. **接続先は 1 台のみ**：RingMouse は同時に 1 つのホストにしか接続できません。**PC・Mac・別のスマホと接続中だと広告が止まり、このアプリから見えません。** 接続先の機器で RingMouse を切断してから実行してください。
 4. **ジョイスティック**：未配線だと、静止時の値がゼロ点の範囲外になり、中心の 2048 に固定されます。そのためカーソルが動き続け、通知レートも下がります（ファームウェアの未決事項）。
 
@@ -67,6 +68,7 @@ app/test_app/
 │   ├── adpcm_test.dart          # ADPCM デコーダのゴールデン値・往復テスト
 │   ├── audio_transfer_test.dart # 状態解析・転送状態機（seq/再送/サイズ）テスト
 │   ├── battery_test.dart        # バッテリー残量解析のユニットテスト（3 件）
+│   ├── imu_sample_test.dart     # IMU サンプル（18 B）・Config（2 B）解析のテスト（7 件）
 │   ├── input_state_test.dart    # 純粋ロジックのユニットテスト（8 件）
 │   └── wav_test.dart            # CRC32・WAV ヘッダ・PCM WAV のユニットテスト
 ├── lib/
@@ -78,16 +80,18 @@ app/test_app/
 │   │   └── wav.dart             # CRC32・WAV ヘッダ解析・PCM16 デコード・再生用 WAV
 │   ├── ble/
 │   │   ├── battery.dart         # Battery Level（1 B・0〜100）の解析
-│   │   ├── gatt_spec.dart       # UUID（Input State・DIS・BAS・Audio）と期待値
+│   │   ├── gatt_spec.dart       # UUID（Input State・DIS・BAS・Audio・IMU）と期待値
 │   │   ├── ringmouse_ble.dart   # flutter_reactive_ble のラッパー
 │   │   └── permissions.dart     # BLUETOOTH_SCAN / BLUETOOTH_CONNECT
+│   ├── imu/
+│   │   └── imu_sample.dart      # 18 バイトの IMU サンプルと Config（odr/state）の解析
 │   ├── input/
 │   │   └── input_state.dart     # 13 バイトの Input State を解析
 │   ├── diag/
 │   │   └── stats.dart           # seq の欠落計数、通知レートの計測
 │   └── ui/
 │       ├── connect_page.dart    # スキャン一覧
-│       └── diag_page.dart       # 接続後の確認画面（自動確認・操作確認・音声取得・受信値・ログ）
+│       └── diag_page.dart       # 接続後の確認画面（自動確認・操作確認・音声取得・IMU 表示・受信値・ログ）
 └── android/
     └── app/
         ├── build.gradle.kts     # minSdk 31・compileSdk 37
@@ -136,13 +140,22 @@ app/test_app/
 - **再生**：取得完了後に自動再生します（audioplayers 経由・Android MediaPlayer）。「再生」ボタンで再再生できます。
 - **削除**：Control に DELETE（0x02）を書き込み、機器側の録音を破棄します（アプリ側の再生用データも破棄）。
 
+### 6-5. IMU の表示（確認画面の「IMU」セクション）
+
+前提：ファームウェア v0.4.6 以上（IMU GATT 実装済み）。Sense Plus のみ IMU を搭載しています。
+
+- **自動購読**：接続すると Data 通知を購読します。ファームウェアは購読中のみ IMU の電源を入れるため、購読で自動的に計測が始まります（既定 50 Hz）。
+- **表示**：状態（停止・送信中・エラー）、ODR、受信レート、seq の欠落、最新のサンプル（ts・seq・加速度 X/Y/Z [mg]・角速度 X/Y/Z [dps]）を表示します。表示の更新は 100 ms 間隔に間引きます（ストリームは最大 100 Hz のため）。
+- **ODR 切替**：「25 Hz」「50 Hz」「100 Hz」ボタンで Config に `odr`（0/1/2）を書き込みます（応答付き書き込み）。書き込み後に Config を読み直して状態を反映します。センサー実効 ODR は最寄りの標準値（26/52/104 Hz）で、公称レートで間引いて送信します。
+- **エラー**：機器側で WHO_AM_I が不一致の場合 `state=2` となり、通知は届きません（表示は「エラー（センサー未検出）」）。
+
 ## 7. GATT 仕様（ファームウェアとの契約）
 
 | サービス | 特性 | 方向 | 内容 |
 | :--- | :--- | :--- | :--- |
 | RingMouse Input | Input State | Read / Notify | 13 バイト。50 Hz。暗号化不要（[firmware 2-8](../../board/firmware/README.md)） |
-| RingMouse IMU | Data | Notify | 18 バイト（[firmware 2-7](../../board/firmware/README.md)）。未実装 |
-| RingMouse IMU | Config | Read / Write | `odr` と `state`。未実装 |
+| RingMouse IMU | Data | Notify | 18 バイト（[firmware 2-7](../../board/firmware/README.md)）。ファームウェア v0.4.6 で実装。詳細は後述 |
+| RingMouse IMU | Config | Read / Write | `odr` と `state`。同上 |
 | RingMouse Audio | Status / Control / Data | Read・Write・Notify | [firmware 2-5](../../board/firmware/README.md)。ファームウェア v0.4.2 で実装。詳細は後述 |
 | Device Information（0x180A） | 製造元・型番・ファームウェア版 | Read | 標準の DIS |
 | Battery Service（0x180F） | Battery Level | Read / Notify | uint8 0〜100%。60 秒間隔で更新（ファームウェア v0.4.1〜） |
@@ -156,6 +169,24 @@ app/test_app/
 | `[3..4]` `[5..6]` | ADC の X・Y（12 bit） | u16 LE |
 | `[7..8]` `[9..10]` | norm X・Y（× 1000） | i16 LE |
 | `[11..12]` | ts（ms の下位 16 bit） | u16 LE |
+
+### IMU サービス（3768f9c8-192b-4db3-b174-667f84233624）
+
+UUID は実装時に生成し実機で確認済み（ファームウェア README 2-7）。暗号化は不要です。
+
+| 特性 | UUID | 方向 | 内容 |
+| :--- | :--- | :--- | :--- |
+| Data | befe76a5-303d-45a9-a5b4-f070b23c225e | Notify | 18 B LE。購読中のみ送信（既定 50 Hz・ODR 設定で 25/50/100 Hz） |
+| Config | f2277406-3836-4231-9059-b984d04b500b | Read / Write（応答付き） | 読み出し `[odr, state]`・書き込み `[odr]`（0=25 Hz・1=50 Hz・2=100 Hz。state: 0 停止・1 送信中・2 エラー） |
+
+IMU サンプルの 18 バイト：
+
+| バイト位置 | 内容 | 型 |
+| :-- | :--- | :-- |
+| `[0..3]` | ts（起動からの ms） | u32 LE |
+| `[4..5]` | seq | u16 LE |
+| `[6..7]` `[8..9]` `[10..11]` | 加速度 X・Y・Z | i16 LE [mg]（±4 g） |
+| `[12..13]` `[14..15]` `[16..17]` | 角速度 X・Y・Z | i16 LE [0.1 dps]（±500 dps） |
 
 ### Audio サービス（8ce0a4b3-3a27-4e32-97a7-31f011c3a843）
 
@@ -190,7 +221,7 @@ UUID はファームウェア README 2-5 で固定（変更禁止）。
 
 ### 9-1. ユニットテスト（端末不要）
 
-`flutter test` で 39 件を実行します（Input State 8 件、バッテリー 3 件、ADPCM デコード 5 件、WAV/CRC32 12 件、音声状態・転送 11 件）。すべて合格しています。
+`flutter test` で 47 件を実行します（Input State 8 件、バッテリー 3 件、ADPCM デコード 6 件、WAV/CRC32 12 件、音声状態・転送 11 件、IMU サンプル・Config 7 件）。すべて合格しています。
 
 ### 9-2. 実機の確認（Pixel 9 / Android 17）
 
@@ -198,6 +229,7 @@ UUID はファームウェア README 2-5 で固定（変更禁止）。
 | :--- | :--- |
 | 2026-12-12 23:28 | RingMouse が検出されなかった。原因は Mac が RingMouse に BLE 接続中で、広告が止まっていたため。Mac で切断してから再実行する |
 | 2026-12-12（前回） | 接続・切断・再接続・サービス一覧（4 件、HID あり）・MTU 23 を確認 |
+| 2026-12-15 | IMU 表示を確認（Pixel 9 + ファームウェア v0.4.6）：Data 購読で加速度・角速度の値を確認できた |
 
 実機の確認は、前提 3 を満たした状態で次の順に行います。
 
@@ -210,7 +242,6 @@ UUID はファームウェア README 2-5 で固定（変更禁止）。
 
 1. Android で HID 接続と GATT 接続を同時に保てるか（実装計画 P3・スパイク S3 で検証）
 2. ジョイスティックが未配線のときの扱い（ファームウェアの方針）
-3. IMU の GATT（ファームウェア実装後に画面を追加）
 
 ## 11. 関連ドキュメント
 
