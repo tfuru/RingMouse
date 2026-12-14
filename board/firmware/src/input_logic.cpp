@@ -21,7 +21,7 @@ void debounceUpdate(DebouncedInput& in, bool rawPressed, uint32_t now, uint32_t 
 }
 
 ChordResult chordUpdate(ChordState& s, bool bothPressed, bool bothReleased,
-                        uint32_t now, uint32_t longPressMs) {
+                        uint32_t now, uint32_t pairMs, uint32_t powerMs) {
   if (!s.active && bothPressed) {
     s.active  = true;
     s.stage   = ChordStage::Armed;
@@ -30,16 +30,30 @@ ChordResult chordUpdate(ChordState& s, bool bothPressed, bool bothReleased,
   }
 
   if (s.active) {
-    if (bothPressed && (now - s.sinceMs) >= longPressMs) {
-      s.stage = ChordStage::PairArmed;
+    // Stage only deepens while both buttons stay held (a partial release before
+    // the threshold keeps the shallower stage, matching the original behaviour).
+    if (bothPressed) {
+      uint32_t held = now - s.sinceMs;
+      if (held >= powerMs) {
+        s.stage = ChordStage::PowerArmed;
+      } else if (held >= pairMs) {
+        s.stage = ChordStage::PairArmed;
+      }
     }
 
     if (bothReleased) {
       ChordStage stage = s.stage;
       s.active = false;
       s.stage  = ChordStage::None;
-      return {true, (stage == ChordStage::PairArmed) ? ChordEvent::PairReset
-                                                     : ChordEvent::ToggleMode};
+      ChordEvent ev;
+      if (stage == ChordStage::PowerArmed) {
+        ev = ChordEvent::PowerOff;
+      } else if (stage == ChordStage::PairArmed) {
+        ev = ChordEvent::PairReset;
+      } else {
+        ev = ChordEvent::ToggleMode;
+      }
+      return {true, ev};
     }
     return {true, ChordEvent::None};
   }
@@ -49,4 +63,8 @@ ChordResult chordUpdate(ChordState& s, bool bothPressed, bool bothReleased,
 
 bool isPairArmed(const ChordState& s) {
   return s.active && s.stage == ChordStage::PairArmed;
+}
+
+bool isPowerArmed(const ChordState& s) {
+  return s.active && s.stage == ChordStage::PowerArmed;
 }

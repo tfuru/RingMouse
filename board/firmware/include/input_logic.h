@@ -22,7 +22,8 @@ enum class ChordEvent : uint8_t {
   None,
   Started,     // Both pressed: pending fast taps are discarded
   ToggleMode,  // Released < LONG_PRESS_PAIR_MS
-  PairReset,   // Released >= LONG_PRESS_PAIR_MS
+  PairReset,   // Released >= LONG_PRESS_PAIR_MS and < CHORD_POWER_OFF_MS
+  PowerOff,    // Released >= CHORD_POWER_OFF_MS: enter System OFF (README 2-6)
 };
 
 struct ChordState {
@@ -39,7 +40,11 @@ struct ChordResult {
 // Accepts a raw level only after it has been stable for debounceMs.
 void debounceUpdate(DebouncedInput& in, bool rawPressed, uint32_t now, uint32_t debounceMs);
 
+// Two-stage long-press chord: pairMs arms bond-reset, powerMs (>= pairMs) arms
+// System OFF. Release fires the event for the deepest stage reached while both
+// buttons were held.
 ChordResult chordUpdate(ChordState& s, bool bothPressed, bool bothReleased,
-                        uint32_t now, uint32_t longPressMs);
+                        uint32_t now, uint32_t pairMs, uint32_t powerMs);
 
 bool isPairArmed(const ChordState& s);
+bool isPowerArmed(const ChordState& s);

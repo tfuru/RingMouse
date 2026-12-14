@@ -2,8 +2,8 @@
 
 本ドキュメントは、RingMouse のマイコンファームウェアの開発環境・機能仕様・ビルド手順を定義します。
 
-- **実装済み：v0.4.6**（v0.4.5 ＋ IMU データ送信 GATT（2-7）を実装）
-- **仕様策定：v0.5.0**（電源管理、入力状態の送信）。「未実装」と明記した項目は v0.5.0 の対象です。IMU データ送信（2-7）は前倒しで v0.4.6 実装済み。
+- **実装済み：v0.5.0**（v0.4.6 ＋ 電源管理（2-6）を実装）
+- **仕様策定**：「未実装」と明記した項目は後続バージョンの対象です。IMU データ送信（2-7）は前倒しで v0.4.6 実装済み。
 
 ---
 
@@ -52,6 +52,7 @@
 - **BLE プロファイル**：HID over GATT（Mouse Report：`buttons`, `dx`, `dy`, `wheel`, `pan`）、DIS、`BLEBas`（Battery Level 0x180F/0x2A19・read + notify）を搭載します。残量はオンボード分圧（1M/510k・`P0.31` センス／`P0.14` sink 有効化）の LiPo 電圧を 3.0V=0%〜4.2V=100% に線形映射し、60 秒間隔で更新します。音声 GATT サービス（2-5）、IMU GATT サービス（2-7）、入力状態の GATT サービス（2-8）を同じ接続に追加します（v0.5.0）。
 - **RGB LED ステータス表示**（コモンアノード：LOW で点灯）：
   - 青連続点灯（左右同時押し `≧ 2.5秒`）：ペアリングリセット待機（離すとボンド消去＆再ペアリング）
+  - **紫連続点灯（v0.5.0・左右同時押し `≧ 5秒`）：電源 OFF 待機（離すと System OFF・2-6）**
   - 青点滅：アドバタイジング中（ペアリング待機）
   - 緑短点灯：BLE 接続完了／通常モードへ復帰
   - シアン短点滅：スクロールモード中（2 秒ごと通知）
@@ -111,12 +112,21 @@
 - デバイス側の最大 MTU を 247 に設定（`configPrphConn`）。未決事項 8 の Android 側交渉は再検証が必要。
 - Data の CCCD 未購読の間は転送を一時停止（GET は待機状態になる）。
 
-### 2-6. 電源管理（v0.5.0・未実装）
+### 2-6. 電源管理（v0.5.0・実装済み）
 
 - **電源 OFF（手動）**：左＋右同時押しを `5秒以上` 押して離すと、nRF52 の System OFF に移行します。
-- **自動 OFF**：無操作が `IDLE_OFF_MS`（未定）続くと System OFF に移行します。録音中は無効です。
+- **自動 OFF**：無操作が `IDLE_OFF_MS`（`120000` = 120 秒）続くと System OFF に移行します。録音中（および音声転送中）は無効です。
 - **復帰**：`D7` または `D8` の押下で復帰します（GPIO 検出。実機で検証）。復帰はリセット扱いのため、RAM 上の録音は消えます。
 - **電池**：常時給電（LiPo）です。待機・録音・送信時の消費電流は実測して記録します。
+
+**実装メモ（v0.5.0 実装）**：
+
+- **コード拡張**：`ChordStage::PowerArmed`（`≧ CHORD_POWER_OFF_MS` = 5000 ms）と `ChordEvent::PowerOff` を追加。`chordUpdate` はしきい値 2 本（`LONG_PRESS_PAIR_MS` / `CHORD_POWER_OFF_MS`）を受け取り、最も深いステージでイベントを発火。`≧ 5秒` 離しではボンド消去・モード切替は発火させず System OFF のみ。
+- **無操作の定義**：ボタン押下／離しのエッジ＋ジョイスティックがデッドゾーン外（`joyActive`）のときアイドルタイマーをリセット（`powerNoteActivity`）。録音中・転送中は `powerAutoOffTick` が抑止（タイマーも更新し続ける）。
+- **System OFF 経路**：`audio::audioDelete()` で録音破棄 → 周辺レール OFF（`JOY_PWR_EN` LOW・`IMU_PWR` LOW・LED 消灯）→ `D7`/`D8` に `nrf_gpio_cfg_sense_input`（プルアップ＋SENSE Low）を設定 → コアの `systemOff(PIN_BTN_LEFT, 0)`（SoftDevice 起動時は `sd_power_system_off` 経路）。
+- **復帰ガード**：System OFF 復帰はリセット扱いのため、起動時に物理的に押されているボタン（復帰押し）は離すまでエッジを出さない（`heldAtBoot`）。HID クリックや録音トリガーの誤発火防止。
+- **純ロジック分離**：アイドルタイマー（`idleReset` / `idleExpired`・millis ラップセーフ）を `power_logic.h` に分離し、ホスト単体テスト `test_power_logic`（3 件）で検証。
+- **消費電流**：計測器がないため未実施（未決事項を参照）。
 
 ### 2-7. IMU データ送信（GATT・v0.4.6 で実装）
 
@@ -255,7 +265,8 @@ make clean    # クリーン
 | `AUDIO_MAX_MS` | `10000` | 最大録音時間 [ms]（到達で自動停止） |
 | `AUDIO_TRIPLE_TAP_MS` | `300` | 3 回押し判定：1 回の押下時間の上限 [ms] |
 | `AUDIO_TRIPLE_GAP_MS` | `400` | 3 回押し判定：押下の間隔の上限 [ms] |
-| `IDLE_OFF_MS` | 未定 | 自動 OFF までの無操作時間 |
+| `IDLE_OFF_MS` | `120000` | 自動 OFF までの無操作時間 [ms]（120 秒・v0.5.0 確定） |
+| `CHORD_POWER_OFF_MS` | `5000` | 左右同時押し：電源 OFF に至るしきい値 [ms]（v0.5.0） |
 | `PIN_IMU_PWR` | `P1.08` | IMU 電源レール（ハイドライブ・Notify 購読中のみ ON）。Wire1 の `SDA`/`SCL`（`P0.07` / `P0.27`）は `imu.cpp` で固定・実機確認済み |
 | `IMU_I2C_ADDR` | `0x6A` | LSM6DS3TR-C（7 bit・SDO→LOW） |
 | `kImuOdrDefault`（`imu_logic.h`） | `1` | 既定の ODR 設定（0/1/2 → 公称 25/50/100 Hz・実効 26/52/104 Hz） |
@@ -270,7 +281,7 @@ make clean    # クリーン
 
 | 試験 | 合格条件 | 結果 |
 | :--- | :--- | :--- |
-| 単体テスト | デバウンスと同時押しの判定（7 件）、バッテリー残量マッピング（5 件）、音声ロジック（9 件：ADPCM・CRC32 既知値・WAV ヘッダ・録音状態機械・3 回押し・chunk 計算）、IMU ロジック（13 件：単位変換・state 機械・ODR マップ・18 B エンコード・バースト復号）。ホストで実行 | 合格（`make test`） |
+| 単体テスト | デバウンスと同時押しの判定（10 件：PowerOff ステージ・しきい値 2 本を含む）、アイドルタイマー（3 件：リセット・境界・millis ラップ）、バッテリー残量マッピング（5 件）、音声ロジック（9 件：ADPCM・CRC32 既知値・WAV ヘッダ・録音状態機械・3 回押し・chunk 計算）、IMU ロジック（13 件：単位変換・state 機械・ODR マップ・18 B エンコード・バースト復号）。ホストで実行 | 合格（`make test`・46 件） |
 | ログ | 起動後に `boot` と 5 秒ごとの `hb` が出る（`make verify`） | 合格（`boot` 1・`hb` 2 を 12 秒で確認） |
 | 回帰 | カーソル・スクロール・クリック・ペアリングが v0.4.0 と同等 | 未実施 |
 | 3 回押し | 単押し・ダブル押しで録音が始まらない。3 回押しで開始・停止する | 未実施 |
@@ -292,10 +303,10 @@ make clean    # クリーン
 
 ## 5. 未決事項
 
-1. 自動 OFF までの時間（`IDLE_OFF_MS`）
+1. ~~自動 OFF までの時間（`IDLE_OFF_MS`）~~（v0.5.0 で `120000` = 120 秒に確定）
 2. Sense Plus 向けの PlatformIO board ID
 3. ~~Adafruit Bluefruit での音声 GATT の実装可否~~（v0.4.2 で実装済み）。Android の HID 併用は実機で検証中
-4. `D7` / `D8` による System OFF の復帰（GPIO 検出の実装と検証）
+4. `D7` / `D8` による System OFF の復帰（GPIO 検出の実装と検証）→ v0.5.0 で実装済み（`PIN_CNF.SENSE` 設定＋`systemOff`）。実機での復帰確認はテスト計画「OFF・復帰」を参照
 5. IMU の `SDA` ピン（`P0.07` / `P0.23`）の実機確認
 6. Arduino 側での内部 I2C の利用方法（専用の TWIM インスタンスとピン指定）
 7. 既定の出力データレート（50 Hz）と消費電力の実測による見直し
@@ -338,9 +349,10 @@ make clean    # クリーン
 | rec | INFO / ERROR | 録音の開始・停止・保存サイズ・CRC32 完了・PDM 失敗 |
 | aud | INFO / WARN | 音声 GATT：サービス準備・Control コマンド・転送完了・Notify 失敗 |
 | perf | WARN | ループの停止（30 ms 超） |
+| pwr | INFO | 電源管理の準備・アイドル自動 OFF・手動 System OFF（v0.5.0） |
 
 - **欠落**：送信が追いつかないときはログを書かずに数えます（`log_drop`）。HID の処理を止めないためです。
-- **単体テスト**：`test/test_input_logic/` がデバウンスと同時押し、`test/test_battery/` がバッテリー残量マッピング（分圧換算・% クランプ・EMA）を検証します。
+- **単体テスト**：`test/test_input_logic/` がデバウンスと同時押し、`test/test_power_logic/` がアイドルタイマー（自動 OFF 判定）、`test/test_battery/` がバッテリー残量マッピング（分圧換算・% クランプ・EMA）を検証します。
 
 ---
 
@@ -350,5 +362,6 @@ make clean    # クリーン
 - **v0.4.4**：録音再生のノイズを修正。Adafruit `PDM` ライブラリの 3 欠点（`begin()` の未設定 DMA アドレス、読み手の遅れでの恒久無効化、`available()`／`read()` の IRQ レース）を、Seeed `Seeed_Arduino_Mic` 方式の vendored ドライバ `src/pdm_mic.cpp`（STARTED 毎の無条件バッファ交互切替・恒久停止なし・`TASKS_START` 前アーム）と ISR→リングバッファ staging に置換。録音開始時の先頭 256 ms（電源投入過渡）は破棄。GATT プロトコル契約・UUID・ADPCM/CRC32/WAV 形式は変更なし。
 - **v0.4.3**：Audio Control 特性の書き込み権限を修正（`setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS)` → `(SECMODE_OPEN, SECMODE_OPEN)`）。第 2 引数は書き込み権限であり `SECMODE_NO_ACCESS`（0x00）だったため、SoftDevice がクライアントの全書き込みを `GATT_WRITE_NOT_PERMIT`（status 3）で拒否し、GET／DELETE／RESEND がすべて失敗していた。Android 側の実機検証で検出。
 - **v0.4.2**：録音（2-4）と音声ファイル取得 GATT（2-5）を実装。PDM マイク 16 kHz・IMA 風 ADPCM 4 bit・RAM 1 件（最大 80 KB）保存。D7 の 3 回押しで録音開始・停止（録音中は左クリック・カーソル／スクロール停止、右クリックは維持）。赤点灯（録音中）・緑点滅（送信中）の LED 表示。音声 GATT（Status / Control / Data・128-bit UUID・暗号化なし）とデバイス側最大 MTU 247 の設定。単体テスト `test_audio_logic`（9 件）を追加。
-- **v0.5.0（仕様策定中）**：録音（RAM 1 件、ADPCM 10 秒）、D7 の 3 回押しによる録音トリガー、音声 GATT による取得、System OFF による電源管理、IMU データの GATT 配信（既定 50 Hz・18 B/サンプル）を追加。入力状態の GATT（50 Hz・13 B）を追加。ログ出力、純粋ロジックの分離、ホスト単体テスト、自動化（`make check` / `verify`）を追加。音声・IMU・入力の GATT は暗号化を不要に変更。
+- **v0.5.0**：電源管理（2-6）を実装。左右同時押し `≧ 5秒` 離しで System OFF（紫点灯・`ChordEvent::PowerOff`）、無操作 120 秒（`IDLE_OFF_MS`）で自動 System OFF（録音中・音声転送中は抑止）。復帰は `D7`/`D8` の `PIN_CNF.SENSE`（Low・プルアップ）＋グローバル DETECT（リセット扱い・RAM 録音消失）。OFF 前に録音破棄・周辺レール（ジョイスティック／IMU／LED）電源断。起動時の復帰押し抑止（`heldAtBoot`）で誤発火を防止。純ロジック `power_logic`（アイドルタイマー・millis ラップセーフ）を分離し `test_power_logic`（3 件）追加、`test_input_logic` をしきい値 2 本＋PowerOff に拡張（10 件）。HID の動き・音声／入力 GATT のプロトコル契約と UUID は変更なし。
+- **v0.5.0（仕様策定）**：録音（RAM 1 件、ADPCM 10 秒）、D7 の 3 回押しによる録音トリガー、音声 GATT による取得、System OFF による電源管理、IMU データの GATT 配信（既定 50 Hz・18 B/サンプル）を追加。入力状態の GATT（50 Hz・13 B）を追加。ログ出力、純粋ロジックの分離、ホスト単体テスト、自動化（`make check` / `verify`）を追加。音声・IMU・入力の GATT は暗号化を不要に変更。
 - **v0.4.0**：BLE HID マウス、360° アナログカーソル、比例スクロール、起動時ゼロ点補正、左右同時押しジェスチャ。

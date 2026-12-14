@@ -15,4 +15,5 @@ void        pollButtons(uint32_t now);
 ChordResult updateChord(uint32_t now);
 bool        chordActive();
 bool        chordPairArmed();
+bool        chordPowerArmed();
 void        resetChordState();

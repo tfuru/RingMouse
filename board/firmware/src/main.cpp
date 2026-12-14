@@ -15,6 +15,7 @@
 #include "joystick.h"
 #include "led.h"
 #include "log.h"
+#include "power.h"
 
 namespace {
 
@@ -43,6 +44,10 @@ void applyChordEvent(ChordEvent event, uint32_t now) {
       LOG_INFO("chord", "long press: clear bonds and re-pair");
       clearBondsAndRepair();
       triggerLedPulse(LED_BLUE, 600, now);
+      break;
+    case ChordEvent::PowerOff:
+      LOG_INFO("chord", "long press >= %d ms: system off", static_cast<int>(CHORD_POWER_OFF_MS));
+      powerSystemOff(now);
       break;
     case ChordEvent::None:
       break;
@@ -116,6 +121,7 @@ void setup() {
   imuServiceInit();  // Boot WHO_AM_I probe; rail powered down until first subscribe
   batteryInit();  // After BLE stack: first sample may notify BAS
   startAdvertising();
+  powerInit(millis());  // Idle countdown for auto power-off (README 2-6)
 }
 
 void loop() {
@@ -140,6 +146,13 @@ void loop() {
   float joyY = 0.0f;
   bool joyActive = readAnalogJoystick(joyX, joyY);
 
+  // Feed the power-management idle timer on any user operation (README 2-6):
+  // a button edge or joystick movement keeps the device awake.
+  if (g_btnLeft.justPressed || g_btnLeft.justReleased ||
+      g_btnRight.justPressed || g_btnRight.justReleased || joyActive) {
+    powerNoteActivity(now);
+  }
+
   ChordResult chord = updateChord(now);
   applyChordEvent(chord.event, now);
   if (!chord.consumed) {
@@ -163,11 +176,17 @@ void loop() {
   }
 
   processMouseHid(now, joyX, joyY, joyActive, chordActive());
-  updateStatusLed(now, chordPairArmed(), currentInputMode(), bleConnected());
+  updateStatusLed(now, chordPairArmed(), chordPowerArmed(), currentInputMode(), bleConnected());
   publishInputState(now);
   audio::audioTick(now);
   audioServiceTick(now);
   imuServiceTick(now);
+
+  // Auto power-off: System OFF after IDLE_OFF_MS with no operation (README 2-6).
+  // Suppressed while recording / transferring (handled inside the tick).
+  if (powerAutoOffTick(now)) {
+    powerSystemOff(now);
+  }
 
   // Periodic battery refresh (BLE BAS)
   static uint32_t lastBatMs = 0;
