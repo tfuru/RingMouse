@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
+import '../ble/battery.dart';
 import '../ble/gatt_spec.dart';
 import '../ble/ringmouse_ble.dart';
 import '../diag/stats.dart';
@@ -50,6 +51,7 @@ class _DiagPageState extends State<DiagPage> {
     _Check('svc', 'Input State サービス'),
     _Check('mtu', 'MTU（交渉結果）'),
     _Check('dis', '機器情報（DIS）'),
+    _Check('bat', 'Battery Level（0x180F/0x2A19）'),
     _Check('read', 'Input State 読み出し（13 B）'),
     _Check('rate', '通知レート（50 Hz ±5%・5 秒）'),
     _Check('seq', 'seq の欠落なし'),
@@ -67,7 +69,10 @@ class _DiagPageState extends State<DiagPage> {
 
   StreamSubscription<DeviceConnectionState>? _connSub;
   StreamSubscription<List<int>>? _inputSub;
+  StreamSubscription<List<int>>? _batSub;
   QualifiedCharacteristic? _inputChar;
+  int? _batteryPct;
+  DateTime? _batLastNotify;
   DeviceConnectionState? _connState;
   InputState? _latest;
   double _liveHz = 0;
@@ -92,6 +97,7 @@ class _DiagPageState extends State<DiagPage> {
   @override
   void dispose() {
     _inputSub?.cancel();
+    _batSub?.cancel();
     _connSub?.cancel();
     super.dispose();
   }
@@ -112,6 +118,7 @@ class _DiagPageState extends State<DiagPage> {
             } else if (state == DeviceConnectionState.disconnected) {
               _connected = false;
               _stopInput();
+              _stopBattery();
               _addEvent('切断');
             }
           },
@@ -126,6 +133,7 @@ class _DiagPageState extends State<DiagPage> {
     _connSub?.cancel();
     _connSub = null;
     _stopInput();
+    _stopBattery();
     _connected = false;
     if (!mounted) return;
     setState(() => _connState = DeviceConnectionState.disconnected);
@@ -140,6 +148,7 @@ class _DiagPageState extends State<DiagPage> {
       await _checkServices();
       await _checkMtu();
       await _checkDeviceInfo();
+      await _checkBattery();
       await _checkInputStateAndRate();
       await _checkButtons();
       await _checkJoystick();
@@ -210,6 +219,58 @@ class _DiagPageState extends State<DiagPage> {
     } catch (e) {
       _setCheck('dis', CheckStatus.fail, '$e');
     }
+  }
+
+  Future<void> _checkBattery() async {
+    _setCheck('bat', CheckStatus.running, '読み出し中');
+    try {
+      final qc = _ble.characteristic(
+        _deviceId,
+        batteryServiceUuid,
+        batteryLevelUuid,
+      );
+      final bytes = await _ble.read(qc);
+      final level = batteryLevelTryParse(bytes);
+      _setCheck(
+        'bat',
+        level != null ? CheckStatus.pass : CheckStatus.fail,
+        level == null ? '不正な値（${bytes.length} B）' : '$level%',
+      );
+      if (level != null) _startBattery(qc);
+    } catch (e) {
+      _setCheck('bat', CheckStatus.fail, '$e');
+    }
+  }
+
+  void _startBattery(QualifiedCharacteristic qc) {
+    if (_batSub != null) return;
+    _addEvent('Battery 通知を購読');
+    _batSub = _ble
+        .subscribe(qc)
+        .listen(
+          (bytes) {
+            final level = batteryLevelTryParse(bytes);
+            if (level == null) {
+              _addEvent('Battery 通知の値が不正: ${bytes.length} B');
+              return;
+            }
+            if (mounted) {
+              setState(() {
+                _batteryPct = level;
+                _batLastNotify = DateTime.now();
+              });
+            }
+            _addEvent('[bat] 通知 $level%');
+          },
+          onError: (Object e) => _addEvent('Battery 通知エラー: $e'),
+        );
+  }
+
+  void _stopBattery() {
+    if (_batSub == null) return;
+    _batSub?.cancel();
+    _batSub = null;
+    _addEvent('Battery 通知の購読を解除');
   }
 
   Future<String> _readText(String charUuid) async {
@@ -418,6 +479,11 @@ class _DiagPageState extends State<DiagPage> {
     return '${two(t.hour)}:${two(t.minute)}:${two(t.second)}.$ms';
   }
 
+  static String _hms(DateTime t) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+  }
+
   static bool _same(String a, String b) => a.toLowerCase() == b.toLowerCase();
 
   static String _statusLabel(CheckStatus status) {
@@ -444,6 +510,11 @@ class _DiagPageState extends State<DiagPage> {
           Text('接続先: $_deviceId'),
           Text('接続状態: ${_connState?.name ?? '-'}'),
           Text('MTU: ${_mtu ?? '-'}'),
+          Text(
+            _batteryPct == null
+                ? 'バッテリー: -'
+                : 'バッテリー: $_batteryPct%${_batLastNotify == null ? '' : '（最終通知 ${_hms(_batLastNotify!)}）'}',
+          ),
           const SizedBox(height: 8),
           if (_prompt.isNotEmpty)
             Card(

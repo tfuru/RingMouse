@@ -20,6 +20,7 @@ Flutter（Dart）で実装し、BLE は [flutter_reactive_ble](https://pub.dev/p
 | :--- | :--- |
 | スキャン・接続・MTU・サービス探索（A1） | 実装済み。実機確認済み（Pixel 9 / Android 17） |
 | 確認画面（Input State・DIS・操作確認） | 実装済み。ユニットテスト 8 件合格。実機の確認は前提 3 を満たした後に行う |
+| バッテリー残量表示（BAS 読み出し・購読） | 実装済み。ユニットテスト 3 件合格。実機の確認はファームウェア v0.4.1 以上とあわせて行う |
 | IMU の表示（A2） | 未実装（ファームウェアの IMU GATT は実装待ち） |
 | 音声の取得・再生（A3・A4） | 未実装（ファームウェアの音声 GATT は実装待ち） |
 
@@ -62,11 +63,13 @@ app/test_app/
 ├── README.md                    # 本ファイル
 ├── pubspec.yaml
 ├── test/
+│   ├── battery_test.dart        # バッテリー残量解析のユニットテスト（3 件）
 │   └── input_state_test.dart    # 純粋ロジックのユニットテスト（8 件）
 ├── lib/
 │   ├── main.dart                # エントリポイント（MaterialApp）
 │   ├── ble/
-│   │   ├── gatt_spec.dart       # UUID（Input State・DIS）と期待値
+│   │   ├── battery.dart         # Battery Level（1 B・0〜100）の解析
+│   │   ├── gatt_spec.dart       # UUID（Input State・DIS・BAS）と期待値
 │   │   ├── ringmouse_ble.dart   # flutter_reactive_ble のラッパー
 │   │   └── permissions.dart     # BLUETOOTH_SCAN / BLUETOOTH_CONNECT
 │   ├── input/
@@ -97,6 +100,7 @@ app/test_app/
 | Input State サービス | サービスと特性の有無 | `edb51352-…` と `9717ab34-…` がある |
 | MTU | サービス探索の後に 247 を要求 | 23 以上（交渉結果を表示） |
 | 機器情報（DIS） | 製造元・型番・ファームウェア版 | ファームウェア版が空でない |
+| Battery Level | 0x180F/0x2A19 の Read＋購読（60 秒ごとの更新を表示） | 0〜100 の値を読み取れる |
 | Input State 読み出し | Read の長さ | 13 バイト |
 | 通知レート | 5 秒間の平均 | 50 Hz ±5% |
 | seq の欠落 | 測定中の seq の欠番 | 0 |
@@ -122,6 +126,7 @@ app/test_app/
 | RingMouse IMU | Config | Read / Write | `odr` と `state`。未実装 |
 | RingMouse Audio | Status / Control / Data | Read・Write・Notify | [firmware 2-5](../../board/firmware/README.md)。未実装 |
 | Device Information（0x180A） | 製造元・型番・ファームウェア版 | Read | 標準の DIS |
+| Battery Service（0x180F） | Battery Level | Read / Notify | uint8 0〜100%。60 秒間隔で更新（ファームウェア v0.4.1〜） |
 
 ### Input State の 13 バイト
 
@@ -151,7 +156,7 @@ app/test_app/
 
 ### 9-1. ユニットテスト（端末不要）
 
-`flutter test` で 8 件を実行します（Input State の解析 3 件、seq の欠落 2 件、平均レート 2 件、直近レート 1 件）。すべて合格しています。
+`flutter test` で 11 件を実行します（Input State の解析 3 件、seq の欠落 2 件、平均レート 2 件、直近レート 1 件、バッテリー解析 3 件）。すべて合格しています。
 
 ### 9-2. 実機の確認（Pixel 9 / Android 17）
 
