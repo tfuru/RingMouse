@@ -2,8 +2,8 @@
 
 本ドキュメントは、RingMouse のマイコンファームウェアの開発環境・機能仕様・ビルド手順を定義します。
 
-- **実装済み：v0.4.5**（v0.4.4 ＋ 録音「ピー」ノイズ修正：ADPCM を標準 IMA 89 ステップ表に統一）
-- **仕様策定：v0.5.0**（電源管理、IMU データ送信、入力状態の送信）。「未実装」と明記した項目は v0.5.0 の対象です。
+- **実装済み：v0.4.6**（v0.4.5 ＋ IMU データ送信 GATT（2-7）を実装）
+- **仕様策定：v0.5.0**（電源管理、入力状態の送信）。「未実装」と明記した項目は v0.5.0 の対象です。IMU データ送信（2-7）は前倒しで v0.4.6 実装済み。
 
 ---
 
@@ -118,18 +118,18 @@
 - **復帰**：`D7` または `D8` の押下で復帰します（GPIO 検出。実機で検証）。復帰はリセット扱いのため、RAM 上の録音は消えます。
 - **電池**：常時給電（LiPo）です。待機・録音・送信時の消費電流は実測して記録します。
 
-### 2-7. IMU データ送信（GATT・v0.5.0・未実装）
+### 2-7. IMU データ送信（GATT・v0.4.6 で実装）
 
 6 軸 IMU（LSM6DS3TR-C）の加速度と角速度をアプリへ送信します。v1 では、IMU の値で HID の動き（カーソル・スクロール）を変えません。
 
 - **センサー**：LSM6DS3TR-C（I2C アドレス `0x6A`）。Sense Plus のみ搭載です。
 - **接続**：内部 I2C を使います。外部ヘッダの D4/D5 とは別系統です。
   - 電源 `IMU_PWR` = `P1.08`（**ハイドライブ必須**）
-  - `SDA` = `P0.07`、`SCL` = `P0.27`（資料により `SDA` を `P0.23` とする記載もあるため、実機で確認）
+  - `SDA` = `P0.07`、`SCL` = `P0.27`（Wire1 内部 I2C・実機で `SDA` を確認済み：WHO_AM_I が ACK するため配線は正しい）
   - `INT1` = `P0.11`（v1 は未使用。ポーリングで読み出します）
-- **既定値**：出力データレート 50 Hz、加速度 ±4 g、角速度 ±500 dps（案）。
+- **既定値**：出力データレート 50 Hz、加速度 ±4 g、角速度 ±500 dps。センサー実効 ODR は最寄りの標準値（26 / 52 / 104 Hz）、送信間隔は公称レート（25 / 50 / 100 Hz → 40 / 20 / 10 ms）で間引きます。
 - **単位**：加速度は `int16` [mg]、角速度は `int16` [0.1 dps]。
-- **サービス**：`RingMouse IMU`（128-bit UUID は実装時に生成）
+- **サービス**：`RingMouse IMU`（128-bit UUID・実装時に生成し実機で確認）：サービス `3768f9c8-192b-4db3-b174-667f84233624`／Data `befe76a5-303d-45a9-a5b4-f070b23c225e`／Config `f2277406-3836-4231-9059-b984d04b500b`
 - **接続条件**：暗号化は不要です（ペアリングなしで購読・読み書きできます）。
 
 | 名称 | 方向 | 内容 |
@@ -143,6 +143,15 @@
 - **エラー**：WHO_AM_I が一致しない場合は `state = 2` とし、Notify を送りません。
 - **HID との関係**：カーソル・スクロール処理とは独立して動作します。
 - **電池**：IMU の消費電流は P9 で実測して記録します。
+
+**実装メモ（v0.4.6 実装）**：
+
+- **ドライバ**：`src/imu.cpp`（vendored）。Wire1 内部 I2C（SDA=P0.07／SCL=P0.27）。電源レール P1.08 は `pinMode(OUTPUT_H0H1)` でハイドライブ設定（Arduino コアの `pinMode(OUTPUT)` は DRIVE を S0S1 に戻すため、ハイドライブのモード定数を直接使用）。極性は active-high 想定（実機未確認・WHO_AM_I プローブがセーフティネット）。
+- **プローブ**：起動時に電源 ON → SW_RESET → WHO_AM_I（0x0F）読出。`0x6A` 一致でセンサー在り、不一致／無 ACK は `state=2` として Notify を恒久停止（再起動まで）。プローブ後は電源 OFF（起動時 state=停止）。
+- **サンプリング**：INT1 未使用・ポーリング読出。12 B バースト（角速度 0x22..0x27 → 加速度 0x28..0x2D・LSB ファースト・CTRL3_C=0x44 で BDU|IF_INC 一貫性）。Notify 購読中のみ電源 ON（購読解除／切断で OFF）。
+- **単位変換**：加速度 ±4 g = 0.122 mg/LSB、角速度 ±500 dps = 17.5 mdps/LSB（符号対応の整数 `roundDiv`）。純ロジックは `include/imu_logic.h` に分離（ホスト単体テスト `test_imu_logic` 13 件）。
+- **Config 書込**：書込コールバックは要求のみ記録（I2C は非ブロック・tick で適用）。読出値 `[odr, state]` は tick 文脈で更新。書込権限は `SECMODE_OPEN, SECMODE_OPEN`（`SECMODE_NO_ACCESS` だと SoftDevice が status 3 で全書込を拒否・音声 Control と同じ罠）。
+- **実機検証（BLE・Mac から bleak）**：Data 購読で 50 Hz・18 B Notify（1.2 s で 55 件）→ Config 書込で 100 Hz 切替（1.0 s で 101 件）→ `az=993 mg≈1 g`（重力方向）→ `seq` 欠番 0 → state 0→1→0 遷移・購読解除で電源 OFF を確認。
 
 ### 2-8. 入力状態の GATT（v0.5.0・未実装）
 
@@ -180,6 +189,7 @@ board/firmware/
 │   ├── test_input_logic/  # ホストで実行する単体テスト（デバウンス・同時押し）
 │   ├── test_input_state/  # 入力状態 GATT のエンコード検証
 │   ├── test_audio_logic/  # 音声ロジックの単体テスト（ADPCM・CRC32・WAV ヘッダ・録音状態・3 回押し）
+│   ├── test_imu_logic/    # IMU ロジックの単体テスト（単位変換・state 機械・ODR・18 B エンコード）
 │   └── test_battery/      # バッテリー残量マッピングの単体テスト
 ├── logs/                # 自動化の出力（シリアルログ・結果 JSON。Git 管理外）
 ├── include/
@@ -191,6 +201,9 @@ board/firmware/
 │   ├── audio.h          # PDM 録音・ADPCM エンコード・RAM 保持の接点
 │   ├── pdm_mic.h        # vendored nRF52840 PDM ドライバの接点（v0.4.4）
 │   ├── audio_service.h  # 音声 GATT（Status / Control / Data）の接点
+│   ├── imu.h            # LSM6DS3TR-C ドライバの接点（Wire1・v0.4.6）
+│   ├── imu_logic.h      # IMU 単位変換・state 機械・ODR の純粋ロジック（Arduino 非依存・v0.4.6）
+│   ├── imu_service.h    # IMU GATT（Data / Config）の接点（v0.4.6）
 │   ├── battery.h        # バッテリー電圧 sensing と BLE BAS 更新
 │   ├── buttons.h        # ボタン入力と同時押しの接点
 │   ├── joystick.h       # ジョイスティックの校正と読み取り
@@ -212,8 +225,9 @@ board/firmware/
     ├── audio.cpp        # PDM 録音・ADPCM エンコード・RAM 保持
     ├── pdm_mic.cpp      # vendored nRF52840 PDM ドライバ（Seeed 方式・v0.4.4）
     ├── audio_service.cpp# 音声 GATT（Status / Control / Data）
-    ├── imu.cpp          # LSM6DS3TR-C 初期化・サンプリング・単位変換（v0.5.0）
-    ├── imu_service.cpp  # IMU GATT（Data / Config）（v0.5.0）
+    ├── imu.cpp          # LSM6DS3TR-C 初期化・サンプリング・単位変換（v0.4.6）
+    ├── imu_logic.cpp    # IMU 純粋ロジックの実装（テスト対象・v0.4.6）
+    ├── imu_service.cpp  # IMU GATT（Data / Config）（v0.4.6）
     ├── input_service.cpp# 入力状態 GATT（v0.5.0）
     └── power.cpp        # System OFF・自動 OFF（v0.5.0）
 ```
@@ -231,7 +245,7 @@ make clean    # クリーン
 
 自動化の詳細は 6 節を参照してください。
 
-#### config.h の追加定数（v0.5.0 案）
+#### 追加定数（config.h / imu_logic.h・v0.5.0 案 → v0.4.6 実装で一部確定）
 
 | 定数 | 値 | 用途 |
 | :--- | :--- | :--- |
@@ -242,10 +256,10 @@ make clean    # クリーン
 | `AUDIO_TRIPLE_TAP_MS` | `300` | 3 回押し判定：1 回の押下時間の上限 [ms] |
 | `AUDIO_TRIPLE_GAP_MS` | `400` | 3 回押し判定：押下の間隔の上限 [ms] |
 | `IDLE_OFF_MS` | 未定 | 自動 OFF までの無操作時間 |
-| `PIN_IMU_PWR` / `PIN_IMU_SDA` / `PIN_IMU_SCL` | `P1.08` / `P0.07` / `P0.27` | IMU（内部 I2C）。`SDA` は実機で確認 |
-| `IMU_I2C_ADDR` | `0x6A` | LSM6DS3TR-C |
-| `IMU_ODR_DEFAULT_HZ` | `50` | 既定の出力データレート [Hz] |
-| `IMU_SAMPLE_LEN` | `18` | 1 サンプルのバイト数 |
+| `PIN_IMU_PWR` | `P1.08` | IMU 電源レール（ハイドライブ・Notify 購読中のみ ON）。Wire1 の `SDA`/`SCL`（`P0.07` / `P0.27`）は `imu.cpp` で固定・実機確認済み |
+| `IMU_I2C_ADDR` | `0x6A` | LSM6DS3TR-C（7 bit・SDO→LOW） |
+| `kImuOdrDefault`（`imu_logic.h`） | `1` | 既定の ODR 設定（0/1/2 → 公称 25/50/100 Hz・実効 26/52/104 Hz） |
+| `kImuSampleLen`（`imu_logic.h`） | `18` | 1 サンプルのバイト数 |
 | `INPUT_STATE_HZ` | `50` | 入力状態の送信レート [Hz] |
 | `INPUT_STATE_LEN` | `13` | 入力状態の 1 パケットのバイト数 |
 | `RM_LOG_LEVEL`（`platformio.ini`） | `2` | ログの段階（0 ERROR・1 WARN・2 INFO・3 DEBUG） |
@@ -256,7 +270,7 @@ make clean    # クリーン
 
 | 試験 | 合格条件 | 結果 |
 | :--- | :--- | :--- |
-| 単体テスト | デバウンスと同時押しの判定（7 件）、バッテリー残量マッピング（5 件）、音声ロジック（9 件：ADPCM・CRC32 既知値・WAV ヘッダ・録音状態機械・3 回押し・chunk 計算）。ホストで実行 | 合格（`make test`） |
+| 単体テスト | デバウンスと同時押しの判定（7 件）、バッテリー残量マッピング（5 件）、音声ロジック（9 件：ADPCM・CRC32 既知値・WAV ヘッダ・録音状態機械・3 回押し・chunk 計算）、IMU ロジック（13 件：単位変換・state 機械・ODR マップ・18 B エンコード・バースト復号）。ホストで実行 | 合格（`make test`） |
 | ログ | 起動後に `boot` と 5 秒ごとの `hb` が出る（`make verify`） | 合格（`boot` 1・`hb` 2 を 12 秒で確認） |
 | 回帰 | カーソル・スクロール・クリック・ペアリングが v0.4.0 と同等 | 未実施 |
 | 3 回押し | 単押し・ダブル押しで録音が始まらない。3 回押しで開始・停止する | 未実施 |
@@ -267,10 +281,10 @@ make clean    # クリーン
 | 認証 | ペアリングなしで GATT の読み書きと購読ができる | 合格（Pixel 9 で接続・読み出し・購読を確認。ペアリングは発生せず） |
 | OFF・復帰 | 録音後の OFF・復帰で RAM の録音が消えることを確認（仕様どおり） | 未実施 |
 | 電力 | 待機・録音・送信時の消費電流を計測する | 未実施 |
-| IMU 開始・停止 | Data の Notify 有効化で IMU 電源 ON・送信開始、無効化・切断で停止する | 未実施 |
-| IMU 単位 | 静止時に重力方向の加速度が約 ±1000 mg、角速度が約 0 になる | 未実施 |
-| IMU 欠落 | 設定した ODR の周期で届き、`seq` の欠番がない | 未実施 |
-| IMU 未検出 | センサー未接続時に `state = 2` になり、Notify を送らない | 未実施 |
+| IMU 開始・停止 | Data の Notify 有効化で IMU 電源 ON・送信開始、無効化・切断で停止する | 合格（購読で `state=1`・50 Hz 送信、購読解除で停止・電源 OFF を確認） |
+| IMU 単位 | 静止時に重力方向の加速度が約 ±1000 mg、角速度が約 0 になる | 合格（静止時 `az=993 mg≈1 g`。単位変換は単体テスト 13 件でも検証） |
+| IMU 欠落 | 設定した ODR の周期で届き、`seq` の欠番がない | 合格（1.2 s で 55 件→Config 書込で 100 Hz・1.0 s で 101 件、`seq` 欠番 0） |
+| IMU 未検出 | センサー未接続時に `state = 2` になり、Notify を送らない | 未実施（実機にはセンサー搭載済み。`state=2` 経路はコードレビューのみで確認） |
 | 入力状態 レイアウト | 13 バイトのエンコードが 2-8 の表どおり（ホストで検証） | 合格（`make test` の `test_input_state` 5 件） |
 | 入力状態 送信 | 購読中は 50 Hz ±5% で届き、購読解除で止まる | NG（10.0 Hz）。ジョイスティック未調整のため、ゼロ点が範囲外で中心 2048 に固定され、HID レポートが連続送信される。ハードウェア調整後に再測定 |
 
@@ -332,6 +346,7 @@ make clean    # クリーン
 
 ## 7. 変更履歴
 
+- **v0.4.6**：IMU データ送信 GATT（2-7）を実装。LSM6DS3TR-C 6 軸（加速度 ±4 g／角速度 ±500 dps）を Wire1 内部 I2C で読み、18 B/サンプルの Notify（既定 50 Hz・実効 ODR 26/52/104 Hz）、Config 読出／書込（`odr`/`state`）、電源レール P1.08 ハイドライブ（Notify 購読中のみ ON・それ以外は OFF）、起動時 WHO_AM_I プローブ（不一致 → `state=2`・Notify 恒久停止）を追加。純ロジックを `imu_logic.h` に分離（ホスト単体テスト `test_imu_logic` 13 件）。HID の動き・音声／入力 GATT のプロトコル契約と UUID は変更なし。
 - **v0.4.4**：録音再生のノイズを修正。Adafruit `PDM` ライブラリの 3 欠点（`begin()` の未設定 DMA アドレス、読み手の遅れでの恒久無効化、`available()`／`read()` の IRQ レース）を、Seeed `Seeed_Arduino_Mic` 方式の vendored ドライバ `src/pdm_mic.cpp`（STARTED 毎の無条件バッファ交互切替・恒久停止なし・`TASKS_START` 前アーム）と ISR→リングバッファ staging に置換。録音開始時の先頭 256 ms（電源投入過渡）は破棄。GATT プロトコル契約・UUID・ADPCM/CRC32/WAV 形式は変更なし。
 - **v0.4.3**：Audio Control 特性の書き込み権限を修正（`setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS)` → `(SECMODE_OPEN, SECMODE_OPEN)`）。第 2 引数は書き込み権限であり `SECMODE_NO_ACCESS`（0x00）だったため、SoftDevice がクライアントの全書き込みを `GATT_WRITE_NOT_PERMIT`（status 3）で拒否し、GET／DELETE／RESEND がすべて失敗していた。Android 側の実機検証で検出。
 - **v0.4.2**：録音（2-4）と音声ファイル取得 GATT（2-5）を実装。PDM マイク 16 kHz・IMA 風 ADPCM 4 bit・RAM 1 件（最大 80 KB）保存。D7 の 3 回押しで録音開始・停止（録音中は左クリック・カーソル／スクロール停止、右クリックは維持）。赤点灯（録音中）・緑点滅（送信中）の LED 表示。音声 GATT（Status / Control / Data・128-bit UUID・暗号化なし）とデバイス側最大 MTU 247 の設定。単体テスト `test_audio_logic`（9 件）を追加。

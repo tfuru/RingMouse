@@ -74,6 +74,17 @@ constexpr uint32_t AUDIO_TRIPLE_TAP_MS = 300;    // D7 triple-press: max tap dur
 constexpr uint32_t AUDIO_TRIPLE_GAP_MS = 400;    // D7 triple-press: max gap between taps
 
 // ============================================================================
+// IMU (LSM6DS3TR-C, firmware README 2-7; Sense Plus only)
+// Internal I2C bus Wire1 (SDA = P0.07 / SCL = P0.27), separate from the
+// external-header Wire (D4/D5). The power rail needs high drive (README 2-7).
+// INT1 (P0.11) is unused in v1: samples are read by polling.
+// Protocol constants (sample layout, ODR map, unit conversion) live in
+// imu_logic.h so they stay unit-testable on the host.
+// ============================================================================
+constexpr uint8_t PIN_IMU_PWR  = PIN_LSM6DS3TR_C_POWER;  // D15 -> P1.08 (hidrive, active-high assumed)
+constexpr uint8_t IMU_I2C_ADDR = 0x6A;                   // 7-bit address (SDO tied low; 8-bit 0xD4/0xD5)
+
+// ============================================================================
 // Input Debounce, Chord Gesture, Cursor & Proportional Scroll Behavior
 // ============================================================================
 constexpr uint32_t DEBOUNCE_MS        = 15;

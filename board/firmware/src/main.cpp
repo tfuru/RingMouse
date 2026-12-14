@@ -9,6 +9,7 @@
 #include "buttons.h"
 #include "config.h"
 #include "hid_mouse.h"
+#include "imu_service.h"
 #include "input_service.h"
 #include "input_state.h"
 #include "joystick.h"
@@ -64,13 +65,16 @@ void logHeartbeat(uint32_t now) {
     return;
   }
   g_heartbeatMs = now;
-  LOG_INFO("hb", "up=%lus conn=%d mode=%s loop_max=%lums log_drop=%lu in_tx=%lu in_fail=%lu",
+  LOG_INFO("hb", "up=%lus conn=%d mode=%s loop_max=%lums log_drop=%lu in_tx=%lu in_fail=%lu imu=%u imu_tx=%lu imu_fail=%lu",
            static_cast<unsigned long>(now / 1000), bleConnected() ? 1 : 0,
            (currentInputMode() == InputMode::Scroll) ? "scroll" : "cursor",
            static_cast<unsigned long>(g_maxLoopMs),
            static_cast<unsigned long>(logDroppedCount()),
            static_cast<unsigned long>(inputTxCount()),
-           static_cast<unsigned long>(inputTxFailCount()));
+           static_cast<unsigned long>(inputTxFailCount()),
+           static_cast<unsigned>(imuState()),
+           static_cast<unsigned long>(imuTxCount()),
+           static_cast<unsigned long>(imuFailCount()));
   g_maxLoopMs = 0;
 }
 
@@ -109,6 +113,7 @@ void setup() {
   audio::audioInit();
   audioServiceInit();
   inputServiceInit();
+  imuServiceInit();  // Boot WHO_AM_I probe; rail powered down until first subscribe
   batteryInit();  // After BLE stack: first sample may notify BAS
   startAdvertising();
 }
@@ -162,6 +167,7 @@ void loop() {
   publishInputState(now);
   audio::audioTick(now);
   audioServiceTick(now);
+  imuServiceTick(now);
 
   // Periodic battery refresh (BLE BAS)
   static uint32_t lastBatMs = 0;

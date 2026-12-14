@@ -196,3 +196,38 @@
 - `make check`：ビルド成功。RAM 134412 / 237568 bytes（56.6%）、Flash 132276 / 811008 bytes（16.3%）。テスト 27 件合格（旧 26＋アイドル回帰 1）。
 - `flutter test`（test_app）：18 件合格。
 - 実機検証（再録音→取得→再生の可聴確認）は次タスク（D7 の 3 回押しによるユーザー操作が必要）。
+
+## P8 IMU データ送信 GATT 実装（v0.4.6・2026-12-15）
+
+### 変更内容
+
+- **`include/imu_logic.h` / `src/imu_logic.cpp`（新規）**：IMU の純粋ロジック（Arduino 非依存）。単位変換 `accelLsbToMg`（±4 g = 0.122 mg/LSB）・`gyroLsbTo01Dps`（±500 dps = 17.5 mdps/LSB、符号対応の整数 `roundDiv`）・`clampI16`、state 機械（0 停止 / 1 送信中 / 2 エラー）、ODR マップ（設定 0/1/2 → センサコード 0x20/0x30/0x40、実効 26/52/104 Hz、送信間隔 40/20/10 ms）、18 B サンプルの encode／12 B バーストの decode、CTRL1_XL=0x4C（±4g）／CTRL2_G=0x0C（±500dps）／CTRL3_C=0x44（BDU|IF_INC）の定数。
+- **`include/imu.h` / `src/imu.cpp`（新規）**：LSM6DS3TR-C ドライバ。Wire1 内部 I2C（SDA=P0.07／SCL=P0.27、アドレス 7bit `0x6A`）、電源レール P1.08 は `pinMode(OUTPUT_H0H1)` でハイドライブ。起動時プローブ（電源 ON → SW_RESET → WHO_AM_I 0x0F 読出）、Notify 購読中のみ電源 ON・停止時 OFF。
+- **`include/imu_service.h` / `src/imu_service.cpp`（新規）**：IMU GATT サービス（UUID 新規生成・実機確認済み）。Data（Notify・18 B）／Config（Read+Write・`[odr, state]`）のキャラ、CCCD 縁検出で開始・停止、ODR スケジューラ、tx／fail カウンタ。Config 書込コールバックは要求記録のみ（`g_odrDirty`）、tick で I2C 適用。
+- **`include/config.h`**：`PIN_IMU_PWR`（P1.08）／`IMU_I2C_ADDR`（`0x6A`）を追加。
+- **`src/main.cpp`**：`imuServiceInit()`／`imuServiceTick(now)` を統合、heartbeat に imu 項目を追加。
+- **`platformio.ini`**：version 0.4.5 → 0.4.6、native filter に `imu_logic.cpp` を追加。
+- **`test/test_imu_logic/`（新規）**：13 テスト（サンプル長・WHO_AM_I 定数・加速度/角速度変換の既知値・丸め・クランプ・ODR マップと間隔・制御レジスタ・18 B エンコード・バッファ不足拒否・バースト復号・往復ラウンドトリップ）。
+- **`board/circuit/datasheets/`**：LSM6DS3TR-C データシート PDF とレジスタ仕様缓存 `LSM6DS3TR-C_regs.md`（gemini-api で抽出・I2C アドレス形式の根拠付き）を追加。
+
+### 決定事項
+
+- **構成「GATT 先行・hardware 後」**：起動時 WHO_AM_I プローブで hardware の有無に追随。不一致／無 ACK は `state=2` として Notify を恒久停止（再起動まで）。v1 は INT1 未使用・ポーリング読出・再送なし・`seq` 欠番検出のみ。
+- **I2C アドレスは 7bit `0x6A` のまま**（SDO→LOW。8bit 書込 0xD4／読出 0xD5。データシート Section 6.3.1 p39-40 根拠）。Wireライブラリには 7bit を渡す。
+- **ハイドライブはコアのモード定数 `OUTPUT_H0H1`（0xA）を直接使用**：手動 PIN_CNF 書き込み → `pinMode(OUTPUT)` の順は OUTPUT が PIN_CNF を再書き込みし DRIVE が S0S1 に戻るバグがあるため不使用（実装中に検出・修正）。
+- **Config 書込権限は `SECMODE_OPEN, SECMODE_OPEN`**：`SECMODE_NO_ACCESS`（0x00）だと SoftDevice が全クライアント書込を `GATT_WRITE_NOT_PERMIT`（status 3）で拒否する（v0.4.3 の音声 Control キャラと同じ教訓）。
+- **Config 書込はコールバックから I2C を呼ばない**：リクエスト記録のみ行い、tick 文脈で適用（BLE スタックコンテキストでのブロック防止）。
+- **UUID**：サービス `3768f9c8-192b-4db3-b174-667f84233624`／Data `befe76a5-303d-45a9-a5b4-f070b23c225e`／Config `f2277406-3836-4231-9059-b984d04b500b`（実機 GATT ダンプで公開確認）。既存の音声・入力サービスの UUID／プロトコル契約は変更なし。
+- **極性**：IMU_PWR は active-high 想定（hidrive 有効）。実機未確認だが WHO_AM_I プローブがセーフティネット（極性が逆ならプローブ失敗で state=2 となり、誤動作ではなく安全側に倒れる）。
+- **スコープ外**：アプリ側表示（A2）は対象外（Flutter test_app に IMU 参照なしを確認）。
+
+### 結果
+
+- `make check`：全テスト合格（IMU ロジック 13 件含む）。ビルド成功 RAM 56.8%／Flash 16.8%。
+- 実機フラッシュ・シリアル確認：`imu probe who_am_i=0x6a ok (LSM6DS3TR-C)`・`imu service ready sensor=present odr=1 len=18`・未接続時 heartbeat `imu=0`（停止は正常）。**IMU は実機に実搭載済み**を確認。
+- BLE 検証（Mac から bleak 3.1.0）：GATT ダンプで IMU サービス＋Data(notify)＋Config(read,write) の UUID／プロパティ公開を確認。機能検証は全項目パス：
+  - Config 読出 `[1,0]` → Data 購読で `state=1`・50 Hz で 1.2 s に 55 Notify（`az=993 mg≈1 g`・`seq` 欠番 0）。
+  - Config 書込 `odr=2` で 100 Hz 増速（1.0 s で 101 Notify）→ `[2,1]` 反映 → 購読解除で `[2,0]` 停止・電源 OFF。
+  - `loop_max` 4-5 ms・`imu_fail=0`（HID の動きへの影響なし）。
+- `state=2`（センサー不在）経路は実機では未行使（センサー搭載済みのため）。コードレビューのみで確認。
+- ストリーミング開始直後の先頭 1-2 サンプルはほぼゼロ（リスタ後のセンサーウォームアップ）だが正常（`seq` は連続）。
