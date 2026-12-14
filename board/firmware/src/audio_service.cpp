@@ -124,9 +124,11 @@ void audioServiceInit() {
   uint8_t zero[kStatusLen] = {0};
   g_statusChr.write(zero, sizeof(zero));
 
-  // Control: write (GET / DELETE / RESEND)
+  // Control: write (GET / DELETE / RESEND). The write permission must be
+  // open; SECMODE_NO_ACCESS here made the SoftDevice reject every client
+  // write with GATT_WRITE_NOT_PERMIT (status 3).
   g_controlChr.setProperties(CHR_PROPS_WRITE);
-  g_controlChr.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  g_controlChr.setPermission(SECMODE_OPEN, SECMODE_OPEN);
   g_controlChr.setMaxLen(3);
   g_controlChr.setWriteCallback(onControlWrite);
   g_controlChr.begin();
