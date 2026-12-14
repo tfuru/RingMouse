@@ -115,7 +115,14 @@ def capture(port, seconds):
     with serial.Serial(port, BAUD, timeout=0.2) as ser:
         ser.reset_input_buffer()
         while time.time() < deadline:
-            raw = ser.readline()
+            try:
+                raw = ser.readline()
+            except serial.SerialException:
+                # The board powered off (System OFF, firmware 2-6) or was
+                # unplugged mid-capture: the USB serial device disappears.
+                # Stop cleanly and keep everything captured so far.
+                lines.append("[capture stopped: device disappeared (System OFF / unplugged)]")
+                break
             if raw:
                 lines.append(raw.decode("utf-8", errors="replace").rstrip("\r\n"))
     return lines

@@ -231,3 +231,36 @@
   - `loop_max` 4-5 ms・`imu_fail=0`（HID の動きへの影響なし）。
 - `state=2`（センサー不在）経路は実機では未行使（センサー搭載済みのため）。コードレビューのみで確認。
 - ストリーミング開始直後の先頭 1-2 サンプルはほぼゼロ（リスタ後のセンサーウォームアップ）だが正常（`seq` は連続）。
+
+## P9 電源管理 実装（v0.5.0・2026-12-15）
+
+### 変更内容
+
+- **`include/app_state.h`**：`ChordStage::PowerArmed`（3）を追加。`ChordEvent::PowerOff` を追加。
+- **`include/input_logic.h` / `src/input_logic.cpp`**：`chordUpdate` をしきい値 2 本（`pairMs` / `powerMs`）に変更。ステージは両押し維持中のみ深化（部分離しでは浅いステージを維持・従来動作踏襲）。離し時は最深ステージでイベント発火（`PowerArmed`→`PowerOff`、`PairArmed`→`PairReset`、それ以外→`ToggleMode`）。`isPowerArmed()` を追加。
+- **`include/config.h`**：`CHORD_POWER_OFF_MS = 5000` / `IDLE_OFF_MS = 120000` を追加。D7/D8 のコメントに 5 秒コード（電源 OFF）を追記。
+- **`include/buttons.h` / `src/buttons.cpp`**：`chordPowerArmed()` を追加。`updateChord` が 2 しきい値を渡すよう変更。**復帰押し抑止（`heldAtBoot`）**：起動時に物理押下中のボタンは離すまでエッジを出さず、デバウンス状態も「離し」で初期化（System OFF 復帰＝リセット時の復帰押しが HID クリック／録音トリガー／コード入力として誤発火するのを防止）。
+- **`include/power_logic.h` / `src/power_logic.cpp`（新規）**：純ロジックのアイドルタイマー（`IdleTracker`・`idleReset` / `idleExpired`）。符号なし減算で millis ラップセーフ。
+- **`include/power.h` / `src/power.cpp`（新規）**：`powerInit` / `powerNoteActivity` / `powerAutoOffTick`（録音中・`audioServiceBusy()` 中は抑止）/ `powerSystemOff`（`audioDelete()` で録音破棄 → `JOY_PWR_EN` LOW・`IMU_PWR` LOW・LED 消灯 → D7/D8 に `nrf_gpio_cfg_sense_input`（プルアップ＋SENSE Low）→ コアの `systemOff(PIN_BTN_LEFT, 0)`）。
+- **`include/led.h` / `src/led.cpp`**：`updateStatusLed` に `powerArmed` 引数を追加。紫（赤＋青）連続点灯を最優先で表示。
+- **`src/main.cpp`**：`power.h` 統合。setup で `powerInit(millis())`。loop でボタンエッジ／`joyActive` を `powerNoteActivity` に供給、`ChordEvent::PowerOff` → `powerSystemOff`、ループ末尾で `powerAutoOffTick` → 自動 System OFF。`updateStatusLed` 呼び出しに `chordPowerArmed()` を追加。
+- **`platformio.ini`**：version 0.4.6 → 0.5.0、native filter に `power_logic.cpp` を追加。
+- **`test/test_input_logic/`**：全 chord 呼び出しを 2 しきい値化＋`test_chord_power_arm_at_threshold_fires_power_off` / `test_chord_release_between_thresholds_is_pair_reset` / `test_chord_power_stage_does_not_regress_on_partial_release` を追加（10 件）。
+- **`test/test_power_logic/`（新規）**：3 テスト（リセットによる countdown 停止・しきい値境界の包含・millis ラップセーフ）。
+- **README**：2-6 を「実装済み」化＋実装メモ、LED 一覧に紫点灯、定数表（`IDLE_OFF_MS` 確定・`CHORD_POWER_OFF_MS` 追加）、テスト計画・未決事項 1/4・ログタグ `pwr`・変更履歴 v0.5.0 を更新。
+
+### 決定事項
+
+- **復帰機構（裏取り済み）**：nRF52840 は全 GPIO の `PIN_CNF.SENSE` 設定でグローバル DETECT 経由の System OFF 復帰が可能。D7/D8 にプルアップ＋SENSE Low を設定後 `systemOff()`（コアは SD 起動時に `sd_power_system_off` 経路）。復帰はリセット扱い（RAM 録音消失）で仕様と整合。
+- **chord 拡張は「しきい値 2 本」方式**：`PowerArmed` は `PairArmed` を置き換える（加算ではない）。`≧ 5秒` 離しでは `PairReset` / `ToggleMode` を発火させない（意図しないボンド消去・モード切替を防止）。
+- **自動 OFF の無操作定義**：ボタン押下／離しエッジ＋joyActive（デッドゾーン外）。録音中だけでなく**音声転送中（`audioServiceBusy()`）も抑止**（取得中断を防止。抑止中はタイマーも更新し続ける）。
+- **復帰押しは「時間ガード」ではなく「物理押下中ボタン抑止」方式**：計画の「起動後 300ms 無視」は時間だけでは長い押し（復帰押し自体が数秒続き得る）に不十分と分析 → 起動時物理押下中ボタンは離すまで抑止する `heldAtBoot` 方式を採用。
+- **`InputSnapshot`（入力状態 GATT 13 B）は変更なし**：`powerArmed` は LED 専用表示にとどめ、BLE プロトコル契約（UUID／レイアウト）は維持。
+- **消费電流**：計測器 없음 → README テスト計画「電力」行は「未実施」のまま（実測は計測器入手後に記録）。
+
+### 結果
+
+- `make check`：全テスト合格 46 件（`test_input_logic` 10・`test_power_logic` 3 含む）。ビルド成功 RAM 56.8%（135036 B）／Flash 16.9%（137376 B）。
+- 実機 `make verify`：flash OK・`boot` 1・`hb` 3・新タグ `pwr` 1（`power mgmt ready (idle_off=120000ms wake=D7/D8)`）を確認。
+- 自動 OFF 実機挙動（120 秒無操作→System OFF）：150 秒シリアルキャプチャで観測（結果は下記追記）。
+- 手動 OFF（5 秒コード）と復帰（D7/D8 押下）は物理操作が必要なため、ユーザー実機確認待ち。

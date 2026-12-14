@@ -33,8 +33,14 @@ void triggerLedPulse(uint8_t ledPin, uint32_t durationMs, uint32_t now) {
   g_ledPulseUntilMs = now + durationMs;
 }
 
-void updateStatusLed(uint32_t now, bool pairArmed, InputMode mode, bool connected) {
-  // Active long-hold pairing indication takes highest priority
+void updateStatusLed(uint32_t now, bool pairArmed, bool powerArmed, InputMode mode, bool connected) {
+  // Power-off chord armed (>= 5s): purple solid takes highest priority.
+  if (powerArmed) {
+    setRgbLed(true, false, true);  // red + blue = purple (common anode: LOW = on)
+    return;
+  }
+
+  // Active long-hold pairing indication (2.5s..5s): solid blue.
   if (pairArmed) {
     setRgbLed(false, false, true);
     return;

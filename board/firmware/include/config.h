@@ -20,6 +20,7 @@ constexpr uint8_t PIN_JOY_PWR_EN = D10;  // P1.15 -> Drives 10k pots (~0.66mA) a
 // Simultaneous Left+Right chord:
 //   - Release < 2.5s : Toggle Cursor <-> Scroll mode
 //   - Release >= 2.5s: Clear BLE bonds & enter Pairing mode (solid Blue)
+//   - Release >= 5s  : System OFF (solid Purple; wake on D7/D8 press, README 2-6)
 constexpr uint8_t PIN_BTN_LEFT   = D7;   // P1.12 -> Left Click
 constexpr uint8_t PIN_BTN_RIGHT  = D8;   // P1.13 -> Right Click
 
@@ -91,6 +92,8 @@ constexpr uint32_t DEBOUNCE_MS        = 15;
 constexpr uint32_t CHORD_DEFER_MS     = 40;    // Brief window to prevent stray click on L+R chord
 constexpr uint32_t REPORT_INTERVAL_MS = 12;    // ~83 Hz HID report rate
 constexpr uint32_t LONG_PRESS_PAIR_MS = 2500;  // Hold Left+Right >= 2.5s -> clear bonds & re-pair
+constexpr uint32_t CHORD_POWER_OFF_MS = 5000;  // Hold Left+Right >= 5s -> System OFF (README 2-6)
+constexpr uint32_t IDLE_OFF_MS        = 120000; // No operation for 120s -> auto System OFF (README 2-6)
 constexpr uint32_t INPUT_STATE_HZ     = 50;    // Input State GATT notify rate (firmware README 2-8)
 
 // Analog cursor & scroll speeds (per REPORT_INTERVAL_MS tick at full stick deflection)
