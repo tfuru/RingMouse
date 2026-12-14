@@ -21,5 +21,12 @@ const String audioStatusUuid = '64a70be0-9db0-4d27-a9c7-f63ee93e9858';
 const String audioControlUuid = '003d633b-3116-41cf-9697-0345e8b1935b';
 const String audioDataUuid = '6ac068ad-f4e9-43b9-bbe3-283225fe9f1f';
 
+// IMU Service (firmware v0.4.6+, board/firmware/src/imu_service.cpp).
+// UUIDs generated at implementation time; verified on-device (README 2-7).
+const String imuServiceUuid = '3768f9c8-192b-4db3-b174-667f84233624';
+const String imuDataUuid = 'befe76a5-303d-45a9-a5b4-f070b23c225e';
+const String imuConfigUuid = 'f2277406-3836-4231-9059-b984d04b500b';
+
 const int inputStateLen = 13;
+const int imuSampleLen = 18;
 const int expectedNotifyHz = 50;
