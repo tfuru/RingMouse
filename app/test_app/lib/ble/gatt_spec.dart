@@ -14,5 +14,12 @@ const String firmwareRevisionUuid = '00002a26-0000-1000-8000-00805f9b34fb';
 const String batteryServiceUuid = '0000180f-0000-1000-8000-00805f9b34fb';
 const String batteryLevelUuid = '00002a19-0000-1000-8000-00805f9b34fb';
 
+// Audio Service (firmware v0.4.2+, board/firmware/src/audio_service.cpp).
+// UUIDs generated once for this project; firmware README 2-5 forbids changes.
+const String audioServiceUuid = '8ce0a4b3-3a27-4e32-97a7-31f011c3a843';
+const String audioStatusUuid = '64a70be0-9db0-4d27-a9c7-f63ee93e9858';
+const String audioControlUuid = '003d633b-3116-41cf-9697-0345e8b1935b';
+const String audioDataUuid = '6ac068ad-f4e9-43b9-bbe3-283225fe9f1f';
+
 const int inputStateLen = 13;
 const int expectedNotifyHz = 50;

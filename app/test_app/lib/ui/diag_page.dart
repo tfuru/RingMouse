@@ -2,9 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
+import '../audio/audio_status.dart';
+import '../audio/audio_transfer.dart';
+import '../audio/wav.dart';
 import '../ble/battery.dart';
 import '../ble/gatt_spec.dart';
 import '../ble/ringmouse_ble.dart';
@@ -86,12 +91,27 @@ class _DiagPageState extends State<DiagPage> {
   int _joyMinY = 4095;
   int _joyMaxY = 0;
 
+  // Audio retrieval / playback (A3/A4, firmware v0.4.2+).
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  StreamSubscription<List<int>>? _audioStatusSub;
+  StreamSubscription<List<int>>? _audioDataSub;
+  AudioTransfer? _transfer;
+  AudioStatusInfo? _audioStatus;
+  Uint8List? _playableWav; // Decoded PCM16 WAV for playback
+  bool _audioBusy = false;
+  String _audioNote = '';
+  String _playState = '';
+
   String get _deviceId => widget.device.id;
 
   @override
   void initState() {
     super.initState();
     _connect();
+    _audioPlayer.onPlayerStateChanged.listen((state) {
+      if (!mounted) return;
+      setState(() => _playState = _playStateLabel(state.name));
+    });
   }
 
   @override
@@ -99,6 +119,10 @@ class _DiagPageState extends State<DiagPage> {
     _inputSub?.cancel();
     _batSub?.cancel();
     _connSub?.cancel();
+    _audioStatusSub?.cancel();
+    _audioDataSub?.cancel();
+    _transfer?.dispose();
+    _audioPlayer.dispose();
     super.dispose();
   }
 
@@ -114,11 +138,13 @@ class _DiagPageState extends State<DiagPage> {
             if (state == DeviceConnectionState.connected && !_connected) {
               _connected = true;
               _setCheck('conn', CheckStatus.pass, '接続済み');
+              _initAudio();
               _runChecks();
             } else if (state == DeviceConnectionState.disconnected) {
               _connected = false;
               _stopInput();
               _stopBattery();
+              _stopAudio();
               _addEvent('切断');
             }
           },
@@ -134,6 +160,7 @@ class _DiagPageState extends State<DiagPage> {
     _connSub = null;
     _stopInput();
     _stopBattery();
+    _stopAudio();
     _connected = false;
     if (!mounted) return;
     setState(() => _connState = DeviceConnectionState.disconnected);
@@ -271,6 +298,211 @@ class _DiagPageState extends State<DiagPage> {
     _batSub?.cancel();
     _batSub = null;
     _addEvent('Battery 通知の購読を解除');
+  }
+
+  // ---- Audio retrieval / playback (A3/A4) ----
+
+  /// Subscribes to Audio Status + Data and reads the initial status.
+  void _initAudio() {
+    final statusQc = _ble.characteristic(
+      _deviceId,
+      audioServiceUuid,
+      audioStatusUuid,
+    );
+    final dataQc = _ble.characteristic(
+      _deviceId,
+      audioServiceUuid,
+      audioDataUuid,
+    );
+
+    _audioStatusSub = _ble
+        .subscribe(statusQc)
+        .listen(
+          (bytes) {
+            final st = AudioStatusInfo.tryParse(bytes);
+            if (st == null) {
+              _addEvent('[aud] 状態通知が不正: ${bytes.length} B');
+              return;
+            }
+            if (mounted) setState(() => _audioStatus = st);
+            _addEvent('[aud] 状態: ${st.stateLabel} ${st.dataBytes} B');
+          },
+          onError: (Object e) => _addEvent('[aud] 状態通知エラー: $e'),
+        );
+
+    // Subscribe to Data now so the firmware can start the transfer on GET.
+    _audioDataSub = _ble
+        .subscribe(dataQc)
+        .listen(_onAudioData, onError: (Object e) => _addEvent('[aud] データ通知エラー: $e'));
+
+    // Initial read in case the first notify is missed.
+    _ble.read(statusQc).then((bytes) {
+      final st = AudioStatusInfo.tryParse(bytes);
+      if (st != null && mounted && _audioStatus == null) {
+        setState(() => _audioStatus = st);
+      }
+    }).catchError((Object e) {
+      _addEvent('[aud] 状態読み出しエラー: $e');
+    });
+
+    _addEvent('[aud] 音声サービスを購読（状態・データ）');
+  }
+
+  void _stopAudio() {
+    _transfer?.dispose();
+    _transfer = null;
+    _audioStatusSub?.cancel();
+    _audioStatusSub = null;
+    _audioDataSub?.cancel();
+    _audioDataSub = null;
+    _audioBusy = false;
+    if (mounted) setState(() => _audioStatus = null);
+  }
+
+  void _onAudioData(List<int> bytes) {
+    final t = _transfer;
+    if (t == null || t.isDone) {
+      return;
+    }
+    t.feed(bytes);
+    if (mounted) setState(() {}); // Refresh progress display
+  }
+
+  bool get _audioGetEnabled =>
+      _connected &&
+      !_audioBusy &&
+      _audioStatus != null &&
+      _audioStatus!.hasRecording &&
+      _audioStatus!.dataBytes > 0;
+
+  Future<void> _audioGet() async {
+    final st = _audioStatus;
+    if (st == null || !st.hasRecording || st.dataBytes == 0) {
+      if (mounted) setState(() => _audioNote = '取得可能な録音がありません');
+      return;
+    }
+    _transfer?.dispose();
+    _audioBusy = true;
+    _playableWav = null;
+    _transfer = AudioTransfer(
+      expectedTotal: st.wavSize,
+      onResend: _audioResend,
+      onFailed: _audioFailed,
+      onComplete: _audioComplete,
+    );
+    _transfer!.start();
+    try {
+      debugPrint('[aud] Control 書き込み: GET（${st.wavSize} B 見込み）');
+      await _ble.write(
+        _ble.characteristic(_deviceId, audioServiceUuid, audioControlUuid),
+        [AudioControlCmd.get],
+      );
+      _addEvent('[aud] GET 送信（${st.wavSize} B 見込み）');
+    } catch (e, s) {
+      debugPrint('[aud] GET 書き込み失敗: $e\n$s');
+      // Discard the transfer so its stall watchdog does not fire RESENDs.
+      _transfer?.dispose();
+      _transfer = null;
+      _audioFailed('GET 書き込み失敗: $e');
+      return;
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _audioResend(int seq) async {
+    _addEvent('[aud] RESEND 送信 seq=$seq');
+    try {
+      debugPrint('[aud] Control 書き込み: RESEND seq=$seq');
+      await _ble.write(
+        _ble.characteristic(_deviceId, audioServiceUuid, audioControlUuid),
+        [AudioControlCmd.resend, seq & 0xFF, (seq >> 8) & 0xFF],
+      );
+    } catch (e) {
+      debugPrint('[aud] RESEND 書き込み失敗 seq=$seq: $e');
+      _addEvent('[aud] RESEND 書き込み失敗: $e');
+    }
+  }
+
+  void _audioFailed(String message) {
+    _audioBusy = false;
+    _addEvent('[aud] 取得失敗: $message');
+    if (mounted) setState(() => _audioNote = '失敗: $message');
+  }
+
+  void _audioComplete(Uint8List bytes) {
+    final info = parseAdpcmWavHeader(bytes);
+    if (info == null) {
+      _audioFailed('WAV ヘッダが不正');
+      return;
+    }
+    final actual = crc32(bytes);
+    final expected = _audioStatus?.crc32 ?? 0;
+    final crcOk = expected != 0 && actual == expected;
+    final pcm = adpcmWavToPcm16(bytes);
+    if (pcm == null) {
+      _audioFailed('ADPCM デコード失敗');
+      return;
+    }
+    _playableWav = buildPcmWav(pcm);
+    _audioBusy = false;
+    final note = crcOk
+        ? '取得完了: ${bytes.length} B / ${info.sampleCount} サンプル / '
+              '${info.durationMs} ms / CRC32 一致'
+        : '取得完了: ${bytes.length} B だが CRC32 不一致'
+              '（期待 0x${expected.toRadixString(16)}、実際 0x${actual.toRadixString(16)}）';
+    _addEvent('[aud] $note');
+    if (mounted) setState(() => _audioNote = note);
+    if (crcOk) {
+      _audioPlay();
+    }
+  }
+
+  Future<void> _audioPlay() async {
+    final wav = _playableWav;
+    if (wav == null) return;
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.play(BytesSource(wav));
+      _addEvent('[aud] 再生開始（PCM WAV ${wav.length} B）');
+    } catch (e) {
+      _addEvent('[aud] 再生エラー: $e');
+    }
+  }
+
+  Future<void> _audioDelete() async {
+    _transfer?.dispose();
+    _transfer = null;
+    _audioBusy = false;
+    try {
+      await _ble.write(
+        _ble.characteristic(_deviceId, audioServiceUuid, audioControlUuid),
+        [AudioControlCmd.delete],
+      );
+      _addEvent('[aud] DELETE 送信');
+      if (mounted) {
+        setState(() {
+          _playableWav = null;
+          _audioNote = '録音を削除しました';
+        });
+      }
+    } catch (e) {
+      _addEvent('[aud] DELETE 書き込み失敗: $e');
+    }
+  }
+
+  static String _playStateLabel(String name) {
+    switch (name) {
+      case 'playing':
+        return '再生中';
+      case 'paused':
+        return '一時停止';
+      case 'completed':
+        return '再生終了';
+      case 'stopped':
+        return '停止';
+      default:
+        return name;
+    }
   }
 
   Future<String> _readText(String charUuid) async {
@@ -543,6 +775,9 @@ class _DiagPageState extends State<DiagPage> {
           Text('受信値（最新）', style: theme.textTheme.titleSmall),
           _liveSection(),
           const Divider(height: 24),
+          Text('音声の取得・再生', style: theme.textTheme.titleSmall),
+          _audioSection(),
+          const Divider(height: 24),
           Row(
             children: [
               FilledButton(
@@ -601,6 +836,57 @@ class _DiagPageState extends State<DiagPage> {
       'norm X ${norm(s.normX)}  Y ${norm(s.normY)}\n'
       'ts ${s.ts} ms',
       style: const TextStyle(fontFamily: 'monospace'),
+    );
+  }
+
+  Widget _audioSection() {
+    final st = _audioStatus;
+    final lines = <String>[];
+    if (st == null) {
+      lines.add('状態: 未取得');
+    } else {
+      lines.add('状態: ${st.stateLabel}');
+      lines.add(
+        '録音: ${st.dataBytes} B（約 ${st.durationMs} ms）'
+        '${st.hasRecording ? '  取得可' : ''}',
+      );
+      lines.add('CRC32: 0x${st.crc32.toRadixString(16).padLeft(8, '0')}');
+    }
+    final t = _transfer;
+    if (t != null && !t.isDone) {
+      lines.add(
+        '受信中: ${t.receivedCount} パケット'
+        '（${t.receivedBytes} / ${t.expectedTotal} B'
+        '${t.resendCount > 0 ? '、RESEND ${t.resendCount} 回' : ''}）',
+      );
+    }
+    if (_audioNote.isNotEmpty) lines.add(_audioNote);
+    if (_playState.isNotEmpty) lines.add('再生: $_playState');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final line in lines)
+          Text(line, style: const TextStyle(fontFamily: 'monospace')),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            FilledButton(
+              onPressed: _audioGetEnabled ? _audioGet : null,
+              child: const Text('取得'),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              onPressed: (_playableWav != null && !_audioBusy) ? _audioPlay : null,
+              child: const Text('再生'),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              onPressed: _connected ? _audioDelete : null,
+              child: const Text('削除'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
