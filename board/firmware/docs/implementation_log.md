@@ -262,5 +262,5 @@
 
 - `make check`：全テスト合格 46 件（`test_input_logic` 10・`test_power_logic` 3 含む）。ビルド成功 RAM 56.8%（135036 B）／Flash 16.9%（137376 B）。
 - 実機 `make verify`：flash OK・`boot` 1・`hb` 3・新タグ `pwr` 1（`power mgmt ready (idle_off=120000ms wake=D7/D8)`）を確認。
-- 自動 OFF 実機挙動（120 秒無操作→System OFF）：150 秒シリアルキャプチャで観測（結果は下記追記）。
-- 手動 OFF（5 秒コード）と復帰（D7/D8 押下）は物理操作が必要なため、ユーザー実機確認待ち。
+- 自動 OFF 実機挙動（120 秒無操作→System OFF）：**確認**。無操作のシリアルキャプチャで `pwr: idle 120s -> auto system off` → `pwr: system off (recording discarded)` が記録され、その後 USB シリアルデバイスが消失（System OFF 進入）を直接観測。デバイス消失後は `/dev/cu.usbmodem*` が不在であることも確認（キャプチャ：`logs/serial_20261215_022739.log`）。
+- 復帰（D7/D8 押下）と手動 OFF（5 秒コード・紫点灯→離す→System OFF）は物理操作が必要なため、ユーザー実機確認待ち。
