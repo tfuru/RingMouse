@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RingMouse — 中指に装着する指輪型 Bluetooth マウス</title>
-  <meta name="description" content="RingMouse は、中指に装着して親指で操作する超小型 Bluetooth（BLE HID）指輪型マウス。アナログジョイスティックによる 360° 滑らかな移動と比例速度制御を実現します。">
+  <meta name="description" content="RingMouse は、中指に装着して親指で操作する超小型 Bluetooth（BLE HID）指輪型マウス。アナログジョイスティックによる 360° 移動・比例速度制御に加え、PDM 音声録音・6 軸 IMU 配信・自動 System OFF 電源管理に対応します。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@
         <h1>中指に装着。<br>親指で操作する。</h1>
         <p class="lead">
           RingMouse は、右手・中指に装着して親指で操作する超小型 Bluetooth（BLE HID）指輪型マウスです。
-          アナログジョイスティックによる滑らかな斜め移動と比例速度制御で、机上がなくても、どんな姿勢でも直感的にカーソルを動かせます。
+          アナログジョイスティックによる滑らかな斜め移動と比例速度制御に加え、オンボード PDM マイクによる音声録音、6 軸 IMU 配信、自動／手動 System OFF による省電力運用まで 1 台に統合しています。
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#buy">購入する</a>
@@ -63,12 +63,24 @@
           <p>少し傾ければゆっくり、大きく傾けば速く。指数応答カーブで、精密なポインティングから大がかりな移動までなめらかに操作できます。</p>
         </article>
         <article class="feature-card reveal">
-          <h3>Bluetooth BLE HID</h3>
-          <p>ドングル不要。PC・タブレット・スマートフォンへそのまま接続できます（macOS / Windows / iPadOS / Android）。</p>
+          <h3>Bluetooth BLE HID ＆ 残量通知</h3>
+          <p>ドングル不要で PC・タブレット・スマートフォンへ接続（macOS / Windows / iPadOS / Android）。標準 Battery Service（BAS）でバッテリー残量も 60 秒ごとに通知します。</p>
+        </article>
+        <article class="feature-card reveal">
+          <h3>オンボード PDM 音声録音</h3>
+          <p>上側スイッチの 3 回押しで最大 10 秒の音声録音（16 kHz 標準 IMA-ADPCM）を開始・停止。録音中のみマイクへ給電し、Audio GATT（CRC32 検証付き）でアプリへ取得できます。</p>
+        </article>
+        <article class="feature-card reveal">
+          <h3>6 軸 IMU センサー配信</h3>
+          <p>内蔵 6 軸 IMU（<strong>LSM6DS3TR-C</strong>）の加速度・角速度を IMU GATT で 25 / 50 / 100 Hz 配信。購読中のみ自動給電する省電力設計です。</p>
+        </article>
+        <article class="feature-card reveal">
+          <h3>自動／手動 System OFF 電源管理</h3>
+          <p>無操作 120 秒での自動 System OFF（録音・転送中は抑止）と、左右 5 秒長押しでの手動 OFF に対応。タクトスイッチ押下ですぐに復帰できます。</p>
         </article>
         <article class="feature-card reveal">
           <h3>ネジレス 4 パーツ・ケース</h3>
-          <p>FDM 3D プリントのケースはネジなしで組み立て。バッテリー交換も XIAO board の着脱も工具なしで行えます。</p>
+          <p>FDM 3D プリントのケース（v11.1）はネジなしで組み立て。バッテリー交換も XIAO ボードの着脱も工具なしで行えます。</p>
         </article>
         <article class="feature-card reveal">
           <h3>LiPo 常時給電</h3>
@@ -87,36 +99,55 @@
     <div class="container">
       <h2 class="section-title reveal">使い方</h2>
       <p class="section-lead reveal">
-        親指でジョイスティックを傾けるだけでカーソルが移動。タクトスイッチ 2 つでクリック、左右同時押しでモード切替と再ペアリングを行います。
+        親指でジョイスティックを傾けるだけでカーソルが移動。タクトスイッチ 2 つでクリックや音声録音、左右同時押しでモード切替・再ペアリング・電源 OFF を行います。
       </p>
       <div class="how-grid">
         <div class="how-item reveal">
           <h3>ジョイスティック（親指）</h3>
           <ul>
             <li><strong>通常モード</strong>：360° 連続カーソル移動（斜め入力・傾き量比例速度）</li>
-            <li><strong>スクロールモード</strong>：倒し量で速度が連続可变な縦・横スクロール</li>
+            <li><strong>スクロールモード</strong>：倒し量で速度が連続可変な縦・横スクロール</li>
+            <li>録音中はカーソル・スクロール出力を自動停止</li>
           </ul>
         </div>
         <div class="how-item reveal">
           <h3>タクトスイッチ ×2</h3>
           <ul>
-            <li><strong>上側</strong>：左クリック（押し続けでドラッグ）</li>
-            <li><strong>下側</strong>：右クリック</li>
+            <li><strong>上側（左）</strong>：左クリック（押し続けでドラッグ）</li>
+            <li><strong>上側 3 回押し（短押し &lt; 300 ms × 3）</strong>：音声録音の開始／停止（録音中は左クリック送信を抑止）</li>
+            <li><strong>下側（右）</strong>：右クリック（録音中も有効）</li>
           </ul>
         </div>
         <div class="how-item reveal">
           <h3>左右同時押しジェスチャ</h3>
           <ul>
-            <li><strong>短押し（〜2.5 秒）で離す</strong>：スクロールモード切替</li>
+            <li><strong>短押し（&lt; 2.5 秒）で離す</strong>：スクロールモード切替</li>
             <li><strong>長押し（2.5〜5 秒・青点灯）で離す</strong>：BLE ボンド消去＆再ペアリング</li>
+            <li><strong>長押し（5 秒以上・紫点灯）で離す</strong>：電源 OFF（System OFF）</li>
           </ul>
         </div>
         <div class="how-item reveal">
-          <h3>マイク</h3>
+          <h3>音声録音（PDM マイク）</h3>
           <ul>
-            <li>オンボード PDM マイクを内蔵。ケース背側の音響スリットから集音</li>
-            <li>マイク電源は録音中のみ ON（低消費電力設計）</li>
-            <li>音声録音（16 kHz・最大10秒）は<strong>将来 v0.5.0 で計画中</strong></li>
+            <li>オンボード PDM マイクを内蔵。ケース背側の 45° 音響スリットから集音</li>
+            <li>16 kHz モノラル・標準 IMA-ADPCM（4 bit）で最大 10 秒を RAM に保持（10 秒到達で自動停止）</li>
+            <li>録音中のみマイク給電 ON・赤 LED 点灯。Audio GATT（CRC32 検証付き・暗号化不要）でアプリへ取得</li>
+          </ul>
+        </div>
+        <div class="how-item reveal">
+          <h3>電源管理（自動 OFF・復帰）</h3>
+          <ul>
+            <li><strong>自動 OFF</strong>：無操作が 120 秒続くと自動で System OFF（録音中・音声転送中は抑止）</li>
+            <li><strong>手動 OFF</strong>：左右同時押し 5 秒以上（紫点灯）で離すと System OFF（RAM 上の録音は破棄）</li>
+            <li><strong>復帰</strong>：左または右タクトスイッチ押下で復帰（起動時の復帰押しによる誤クリックを抑止）</li>
+          </ul>
+        </div>
+        <div class="how-item reveal">
+          <h3>6 軸 IMU ＆ LED 表示</h3>
+          <ul>
+            <li><strong>IMU GATT</strong>：内蔵 LSM6DS3TR-C（±4 g / ±500 dps）を購読中のみ自動給電し、25 / 50 / 100 Hz で配信</li>
+            <li><strong>入力状態 GATT</strong>：ボタン・ジョイスティック状態を 50 Hz（13 B）で診断通知</li>
+            <li><strong>RGB LED</strong>：青点滅（ペアリング待機）・青点灯（再ペアリング）・紫点灯（電源 OFF 待機）・赤点灯（録音中）・緑点滅（音声送信中）・シアン短点滅（スクロール）・通常操作中は消灯</li>
           </ul>
         </div>
       </div>
@@ -130,21 +161,23 @@
       <h2 class="section-title reveal">デバイススペック</h2>
       <div class="spec-wrap reveal">
         <table class="spec-table">
-          <caption>RingMouse 主要スペック（回路・基板 v11.0 ／ ファームウェア v0.4.0 準拠）</caption>
+          <caption>RingMouse 主要スペック（回路・基板 v11.0 ／ ケース v11.1 ／ ファームウェア v0.5.0 準拠）</caption>
           <tbody>
             <tr><th scope="row">中核ボード</th><td>Seeed Studio XIAO nRF52840 Sense Plus（21.0 × 17.8 mm）</td></tr>
-            <tr><th scope="row">無線方式</th><td>Bluetooth LE 5.4 ／ BLE HID マウス（技適 222-257139）</td></tr>
+            <tr><th scope="row">無線方式</th><td>Bluetooth LE 5.4 ／ BLE HID マウス・BAS（バッテリー残量）・Audio / IMU / Input State GATT（技適 222-257139）</td></tr>
             <tr><th scope="row">ポインタ入力</th><td>小型アナログジョイスティック Adafruit ADA-2765（2 軸 10 kΩ ポテンショ）</td></tr>
-            <tr><th scope="row">クリック入力</th><td>タクトスイッチ ×2（上：左クリック／下：右クリック）</td></tr>
-            <tr><th scope="row">マイク</th><td>XIAO nRF52840 Sense Plus オンボード PDM マイク</td></tr>
+            <tr><th scope="row">クリック入力</th><td>タクトスイッチ ×2（上：左クリック・3 回押し録音／下：右クリック）</td></tr>
+            <tr><th scope="row">マイク・音声録音</th><td>オンボード PDM マイク（16 kHz モノラル・標準 IMA-ADPCM 4 bit・最大 10 秒 RAM 保持・Audio GATT 転送・録音中のみ給電）</td></tr>
             <tr><th scope="row">音響設計</th><td>ケース背側 45° 音響スリット＋基板 ø2.5 mm 音響穴</td></tr>
-            <tr><th scope="row">バッテリー</th><td>XL 401025 LiPo（3.7 V / 70 mAh・PCM 付）</td></tr>
+            <tr><th scope="row">6 軸 IMU</th><td>LSM6DS3TR-C（加速度 ±4 g・角速度 ±500 dps・25 / 50 / 100 Hz IMU GATT 配信・購読中のみ給電）</td></tr>
+            <tr><th scope="row">バッテリー</th><td>XL 401025 LiPo（3.7 V / 70 mAh・PCM 付）／BLE BAS 60 秒間隔残量通知</td></tr>
+            <tr><th scope="row">電源管理</th><td>自動 System OFF（無操作 120 秒・録音／転送中は抑止）・手動 System OFF（左右 5 秒長押し離し）・タクトスイッチ押下で復帰</td></tr>
             <tr><th scope="row">連続稼働</th><td>約 14〜35 時間（想定消費電流 2〜5 mA）</td></tr>
             <tr><th scope="row">充電</th><td>USB-C（5V）／充電電流 50 mA 固定</td></tr>
             <tr><th scope="row">上層キャリア基板</th><td>26.60 × 19.20 mm・2 層 ENIG FR4</td></tr>
-            <tr><th scope="row">ケース</th><td>ネジレス 4 パーツ（base_c_ring / thumb_cover / rear_gate / bat_cap）</td></tr>
+            <tr><th scope="row">ケース</th><td>ネジレス 4 パーツ v11.1（base_c_ring / thumb_cover / rear_gate / bat_cap）</td></tr>
             <tr><th scope="row">対応 OS</th><td>macOS / Windows / iPadOS / Android</td></tr>
-            <tr><th scope="row">ファームウェア</th><td>v0.4.0（PlatformIO）</td></tr>
+            <tr><th scope="row">ファームウェア</th><td>v0.5.0（PlatformIO / Adafruit nRF52 Core）</td></tr>
           </tbody>
         </table>
       </div>
